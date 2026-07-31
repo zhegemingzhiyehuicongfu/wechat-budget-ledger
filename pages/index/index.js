@@ -25,10 +25,11 @@ Page({
     // 分类消耗（简略展示，最多5条）
     categoryList: [],
 
-    // 三大统计卡片
+    // 四大统计卡片
     periodIncome: 0,            // 周期总收入（归入消费预算的收入）
     periodExpense: 0,           // 周期总消费
-    totalSavings: 0,            // 累计储蓄总额
+    totalSavings: 0,            // 周期累计储蓄（本期计划储蓄+划入储蓄）
+    totalFunds: 0,              // 现有全部总资金（跨周期累积）
 
     // 预警
     showWarning: false,
@@ -56,7 +57,8 @@ Page({
     displayRemainingDays: '0',
     displayPeriodIncome: '0.00',
     displayPeriodExpense: '0.00',
-    displayTotalSavings: '0.00'
+    displayTotalSavings: '0.00',
+    displayTotalFunds: '0.00'
   },
 
   onLoad() {
@@ -128,14 +130,41 @@ Page({
         : null;
       const todayExpense = todayStat ? todayStat.expense : 0;
 
-      // ===== 三大统计卡片数据 =====
-      // 周期总收入：归入消费预算的收入（从本地计数器读取）
+      // ===== 四大统计卡片数据 =====
       const incomeKey = 'income_budget_' + month;
       const periodIncome = wx.getStorageSync(incomeKey) || 0;
-      // 周期总消费：所有支出汇总
       const periodExpense = totalExpense;
-      // 累计储蓄：云端返回的累计储蓄总额
-      const totalSavings = statsData ? (statsData.totalSavings || 0) : 0;
+      // 本期储蓄 = 计划储蓄 + 本期归入储蓄的收入
+      const periodSavings = (budgetConfig.plannedSaving || 0);
+
+      // 现有全部总资金（跨周期累积；若未初始化则用历史储蓄汇总作为初始值）
+      let totalFunds = wx.getStorageSync('total_funds');
+      if (totalFunds === '' || totalFunds === undefined || totalFunds === null) {
+        totalFunds = statsData ? (statsData.totalSavings || 0) : 0;
+        wx.setStorageSync('total_funds', totalFunds);
+      }
+
+      // 超支自动扣减：若本月尚未处理过扣减，且剩余预算为负
+      const deductedKey = 'overspend_deducted_' + month;
+      if (remainingBudget < 0 && !wx.getStorageSync(deductedKey)) {
+        const overspend = Math.abs(remainingBudget);
+        const deduct = Math.min(overspend, totalFunds);
+        totalFunds = Math.round((totalFunds - deduct) * 100) / 100;
+        wx.setStorageSync('total_funds', Math.max(0, totalFunds));
+        wx.setStorageSync(deductedKey, true);
+      }
+
+      // 跨周期结余归入：若周期已结束且有剩余，自动划入总资金
+      const settledKey = 'cycle_settled_' + month;
+      const ce = budgetConfig.cycleEnd;
+      if (ce && remainingBudget > 0 && !wx.getStorageSync(settledKey)) {
+        const today = util.getToday();
+        if (cycleEnd < today) {
+          totalFunds = Math.round((totalFunds + remainingBudget) * 100) / 100;
+          wx.setStorageSync('total_funds', totalFunds);
+          wx.setStorageSync(settledKey, true);
+        }
+      }
 
       // ===== 分类消耗 =====
       const categories = budgetConfig.categories || [];
@@ -213,13 +242,15 @@ Page({
         displayCompression: dailyCompression.toFixed(2),
         displayDailyAffordable: dailyAffordable.toFixed(2),
         displayRemainingDays: String(dailyInfo.remainingDays),
-        // 三大统计卡片
+        // 四大统计卡片
         periodIncome,
         periodExpense,
-        totalSavings,
+        totalSavings: periodSavings,
+        totalFunds,
         displayPeriodIncome: periodIncome.toFixed(2),
         displayPeriodExpense: periodExpense.toFixed(2),
-        displayTotalSavings: totalSavings.toFixed(2)
+        displayTotalSavings: periodSavings.toFixed(2),
+        displayTotalFunds: totalFunds.toFixed(2)
       });
 
       util.hideLoading();

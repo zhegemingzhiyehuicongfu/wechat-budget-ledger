@@ -52,7 +52,7 @@
         </div>
       </div>
 
-      <!-- 三大统计卡片 -->
+      <!-- 四大统计卡片 (2×2) -->
       <div class="stats-row">
         <div class="stat-card stat-income">
           <span class="stat-card-icon">💳</span>
@@ -65,10 +65,19 @@
           <span class="stat-card-label">周期总消费</span>
         </div>
         <div class="stat-card stat-savings">
-          <span class="stat-card-icon">🏦</span>
+          <span class="stat-card-icon">📦</span>
           <span class="stat-card-value" style="color:var(--color-primary);font-weight:700" id="idx-total-savings">0.00</span>
-          <span class="stat-card-label">累计储蓄总额</span>
+          <span class="stat-card-label">本期计划储蓄</span>
         </div>
+        <div class="stat-card stat-funds">
+          <span class="stat-card-icon">🏦</span>
+          <span class="stat-card-value" style="color:var(--color-primary);font-weight:700" id="idx-total-funds">0.00</span>
+          <span class="stat-card-label">现有全部总资金</span>
+        </div>
+      </div>
+      <!-- 0储蓄超支风险 -->
+      <div id="idx-risk-banner" class="risk-banner hidden">
+        ⚠️ 现有总资金已耗尽！当前超支无法从储蓄扣减，请尽快控制支出或增加收入。
       </div>
 
       <!-- 无预算提示 -->
@@ -437,29 +446,30 @@
       </div>
     </div>
 
-    <!-- ==================== 收入分流弹窗 ==================== -->
+    <!-- ==================== 收入拆分弹窗 ==================== -->
     <div class="modal-overlay" id="modal-income" style="align-items:center">
       <div class="modal-dialog" style="max-width:340px">
-        <div class="modal-title">💰 收入分配</div>
+        <div class="modal-title">💰 收入拆分分配</div>
         <div class="income-modal-amount" id="income-alloc-amount">+ ¥0.00</div>
-        <p class="text-sm text-secondary" style="margin-bottom:20px">这笔收入归入哪里？</p>
-        <div class="income-opt-list">
-          <div class="income-opt-card income-opt-budget" id="btn-alloc-budget">
-            <span class="income-opt-icon">💳</span>
-            <div>
-              <div class="income-opt-title">归入周期可消费总额</div>
-              <div class="income-opt-desc">系统自动重算每日建议花销</div>
-            </div>
+        <p class="text-sm text-secondary" style="margin-bottom:16px">自由分配这笔收入</p>
+        <!-- 拆分输入 -->
+        <div class="split-box">
+          <div class="split-item">
+            <div class="split-item-header"><span>💳</span> 划入消费预算</div>
+            <div class="split-input-row"><span class="split-prefix">¥</span><input class="split-input" id="input-split-budget" type="text" inputmode="decimal" placeholder="0.00"></div>
           </div>
-          <div class="income-opt-card income-opt-savings" id="btn-alloc-savings">
-            <span class="income-opt-icon">🏦</span>
-            <div>
-              <div class="income-opt-title">归入周期计划储蓄</div>
-              <div class="income-opt-desc">不计入消费预算，直接累加储蓄总额</div>
-            </div>
+          <div class="split-item">
+            <div class="split-item-header"><span>🏦</span> 划入总资金</div>
+            <div class="split-input-row"><span class="split-prefix">¥</span><input class="split-input" id="input-split-savings" type="text" inputmode="decimal" placeholder="0.00"></div>
+          </div>
+          <div class="split-remainder" id="split-remainder">
+            <span class="text-sm">未分配：¥<b id="split-remaining-val">0.00</b></span>
           </div>
         </div>
-        <button class="btn btn-outline btn-block" id="btn-alloc-later" style="margin-top:12px">稍后再说</button>
+        <div class="modal-footer" style="margin-top:16px">
+          <button class="btn btn-outline flex-1" id="btn-alloc-later">取消</button>
+          <button class="btn btn-primary flex-1" id="btn-alloc-confirm" disabled>确认分配</button>
+        </div>
       </div>
     </div>
 

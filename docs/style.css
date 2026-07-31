@@ -161,19 +161,26 @@ input, textarea, button { font-family: inherit; font-size: 16px; } /* 16px 防 i
 
 /* ======================== 概览页 ======================== */
 
-/* 三大统计卡片 */
-.stats-row { display: flex; gap: 8px; margin-bottom: 12px; }
+/* 四大统计卡片 (2×2) */
+.stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
 .stat-card {
-  flex: 1; background: var(--color-card); border-radius: var(--radius-md);
-  padding: 16px 8px; box-shadow: var(--shadow-card);
+  background: var(--color-card); border-radius: var(--radius-md);
+  padding: 14px 8px; box-shadow: var(--shadow-card);
   text-align: center; display: flex; flex-direction: column; align-items: center;
 }
-.stat-card-icon { font-size: 24px; margin-bottom: 4px; }
-.stat-card-value { font-size: 18px; font-weight: 700; margin-bottom: 2px; }
+.stat-card-icon { font-size: 22px; margin-bottom: 3px; }
+.stat-card-value { font-size: 17px; font-weight: 700; margin-bottom: 2px; }
 .stat-card-label { font-size: 10px; color: var(--color-text-light); }
-.stat-income { border-top: 3px solid var(--color-success); }
+.stat-income  { border-top: 3px solid var(--color-success); }
 .stat-expense { border-top: 3px solid var(--color-danger); }
 .stat-savings { border-top: 3px solid var(--color-primary); }
+.stat-funds   { border-top: 3px solid var(--color-warning); }
+/* 风险提示 */
+.risk-banner {
+  background: #FEF2F2; border: 1.5px solid #F87171;
+  border-radius: var(--radius-md); padding: 12px 16px;
+  margin-bottom: 12px; font-size: 12px; color: #991B1B; line-height: 1.5;
+}
 
 .overview-card {
   background: linear-gradient(135deg, #0D9488 0%, #0F766E 100%);
@@ -424,34 +431,23 @@ input, textarea, button { font-family: inherit; font-size: 16px; } /* 16px 防 i
 .color-dot-sel { border-color: var(--color-text); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-text); }
 #cat-color-picker { padding: 8px 0; }
 
-/* ======================== 收入分流弹窗 ======================== */
+/* ======================== 收入拆分弹窗 ======================== */
 .income-modal-amount {
   display: block; text-align: center;
-  font-size: 28px; font-weight: 700;
+  font-size: 30px; font-weight: 700;
   color: var(--color-success);
-  margin: 8px 0 4px;
+  margin: 4px 0 2px;
 }
-.income-opt-list { display: flex; flex-direction: column; gap: 10px; }
-.income-opt-card {
-  display: flex; align-items: center; gap: 14px;
-  padding: 16px 18px; border-radius: var(--radius-md);
-  border: 1.5px solid var(--color-border);
-  cursor: pointer; transition: all 0.15s;
-}
-.income-opt-card:active { transform: scale(0.98); }
-.income-opt-budget {
-  background: linear-gradient(135deg, rgba(13,148,136,0.04) 0%, rgba(13,148,136,0.01) 100%);
-  border-color: rgba(13,148,136,0.25);
-}
-.income-opt-budget:active { background: rgba(13,148,136,0.1); border-color: var(--color-primary); }
-.income-opt-savings {
-  background: linear-gradient(135deg, rgba(245,158,11,0.04) 0%, rgba(245,158,11,0.01) 100%);
-  border-color: rgba(245,158,11,0.25);
-}
-.income-opt-savings:active { background: rgba(245,158,11,0.1); border-color: var(--color-warning); }
-.income-opt-icon { font-size: 28px; flex-shrink: 0; }
-.income-opt-title { font-size: 14px; font-weight: 600; color: var(--color-text); }
-.income-opt-desc { font-size: 11px; color: var(--color-text-light); margin-top: 2px; }
+.split-box { display: flex; flex-direction: column; gap: 12px; }
+.split-item { background: var(--color-bg); border-radius: var(--radius-sm); padding: 14px 16px; }
+.split-item-header { font-size: 13px; font-weight: 500; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.split-input-row { display: flex; align-items: center; background: #fff; border-radius: 6px; border: 1.5px solid var(--color-border); padding: 0 12px; }
+.split-input-row:focus-within { border-color: var(--color-primary); }
+.split-prefix { font-size: 20px; font-weight: 600; color: var(--color-text); }
+.split-input { flex: 1; height: 40px; border: none; outline: none; font-size: 18px; font-weight: 600; color: var(--color-text); background: transparent; }
+.split-remainder { text-align: center; padding: 8px; border-radius: 6px; font-size: 13px; }
+.remainder-ok { background: rgba(16,185,129,0.08); }
+.remainder-pending { background: rgba(245,158,11,0.08); color: #92400E; }
 
 /* ======================== 设置页公告 ======================== */
 .info-tip { text-align: center; padding: 16px 0 40px; }

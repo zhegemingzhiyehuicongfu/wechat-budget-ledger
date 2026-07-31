@@ -93,32 +93,48 @@
     </button>
   </view>
 
-  <!-- ========== 收入分流弹窗 ========== -->
+  <!-- ========== 收入拆分弹窗 ========== -->
   <view wx:if="{{showIncomeModal}}" class="modal-mask" bindtap="closeIncomeModal">
     <view class="modal-content income-modal" catchtap="preventBubble">
-      <view class="modal-title">💰 收入分配</view>
+      <view class="modal-title">💰 收入拆分分配</view>
       <view class="income-modal-body">
         <text class="income-modal-amount">+ ¥{{incomeAmount}}</text>
-        <text class="text-sm text-secondary">这笔收入归入哪里？</text>
+        <text class="text-sm text-secondary">自由分配这笔收入</text>
       </view>
-      <view class="income-options">
-        <view class="income-option income-opt-budget" bindtap="allocateToBudget">
-          <text class="income-opt-icon">💳</text>
-          <view class="income-opt-text">
-            <text class="income-opt-title">归入周期可消费总额</text>
-            <text class="income-opt-desc">系统自动重算每日建议花销</text>
+
+      <!-- 拆分输入区 -->
+      <view class="split-section">
+        <view class="split-row">
+          <view class="split-header">
+            <text class="split-icon">💳</text>
+            <text class="split-label">划入周期消费预算</text>
+          </view>
+          <view class="split-input-row">
+            <text class="split-prefix">¥</text>
+            <input class="split-input" type="digit" value="{{splitBudget}}" bindinput="onSplitBudgetInput" placeholder="0.00" maxlength="9"/>
           </view>
         </view>
-        <view class="income-option income-opt-savings" bindtap="allocateToSavings">
-          <text class="income-opt-icon">🏦</text>
-          <view class="income-opt-text">
-            <text class="income-opt-title">归入周期计划储蓄</text>
-            <text class="income-opt-desc">不计入消费预算，直接累加储蓄总额</text>
+        <view class="split-row">
+          <view class="split-header">
+            <text class="split-icon">🏦</text>
+            <text class="split-label">划入现有全部总资金</text>
+          </view>
+          <view class="split-input-row">
+            <text class="split-prefix">¥</text>
+            <input class="split-input" type="digit" value="{{splitSavings}}" bindinput="onSplitSavingsInput" placeholder="0.00" maxlength="9"/>
           </view>
         </view>
+
+        <!-- 剩余提示 -->
+        <view class="split-remainder {{splitRemaining === 0 ? 'remainder-ok' : 'remainder-pending'}}">
+          <text wx:if="{{splitRemaining === 0}}" class="text-success text-bold">✓ 已全额分配</text>
+          <text wx:else class="text-warning">未分配：¥{{splitRemaining}}</text>
+        </view>
       </view>
+
       <view class="modal-footer mt-24">
-        <button class="btn-outline flex-1" bindtap="closeIncomeModal">稍后再说</button>
+        <button class="btn-outline flex-1" bindtap="closeIncomeModal">取消</button>
+        <button class="btn-primary flex-1" bindtap="confirmIncomeSplit" disabled="{{splitRemaining !== 0}}">确认分配</button>
       </view>
     </view>
   </view>

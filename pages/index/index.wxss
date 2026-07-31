@@ -143,18 +143,18 @@
   padding-right: 16rpx;
 }
 
-/* ========== 三大统计卡片 ========== */
+/* ========== 四大统计卡片 ========== */
 .stats-row {
-  display: flex;
-  gap: 16rpx;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12rpx;
   margin-bottom: 16rpx;
 }
 
 .stat-card {
-  flex: 1;
   background: var(--color-card);
   border-radius: var(--radius-md);
-  padding: 24rpx 16rpx;
+  padding: 22rpx 12rpx;
   box-shadow: var(--shadow-card);
   text-align: center;
   display: flex;
@@ -163,12 +163,12 @@
 }
 
 .stat-card-icon {
-  font-size: 36rpx;
-  margin-bottom: 8rpx;
+  font-size: 32rpx;
+  margin-bottom: 6rpx;
 }
 
 .stat-card-value {
-  font-size: 32rpx;
+  font-size: 30rpx;
   font-weight: 700;
   margin-bottom: 4rpx;
 }
@@ -178,16 +178,21 @@
   color: var(--color-text-light);
 }
 
-.stat-income {
-  border-top: 4rpx solid var(--color-success);
-}
+.stat-income  { border-top: 4rpx solid var(--color-success); }
+.stat-expense { border-top: 4rpx solid var(--color-danger); }
+.stat-savings { border-top: 4rpx solid var(--color-primary); }
+.stat-funds   { border-top: 4rpx solid var(--color-warning); }
 
-.stat-expense {
-  border-top: 4rpx solid var(--color-danger);
-}
-
-.stat-savings {
-  border-top: 4rpx solid var(--color-primary);
+/* 风险提示横幅 */
+.risk-banner {
+  background: #FEF2F2;
+  border: 2rpx solid #F87171;
+  border-radius: var(--radius-md);
+  padding: 20rpx 24rpx;
+  margin-bottom: 16rpx;
+  font-size: 24rpx;
+  color: #991B1B;
+  line-height: 1.5;
 }
 
 /* ========== 每日建议卡片 ========== */

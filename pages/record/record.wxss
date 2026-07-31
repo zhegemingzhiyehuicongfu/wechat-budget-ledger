@@ -177,7 +177,7 @@
   font-weight: 700;
 }
 
-/* ========== 收入分流弹窗 ========== */
+/* ========== 收入拆分弹窗 ========== */
 .income-modal {
   width: 620rpx;
   padding: 40rpx 36rpx 32rpx;
@@ -185,76 +185,87 @@
 
 .income-modal-body {
   text-align: center;
-  margin-bottom: 32rpx;
+  margin-bottom: 28rpx;
 }
 
 .income-modal-amount {
   display: block;
-  font-size: 48rpx;
+  font-size: 52rpx;
   font-weight: 700;
   color: var(--color-success);
   margin-bottom: 8rpx;
 }
 
-.income-options {
+/* 拆分输入区 */
+.split-section {
   display: flex;
   flex-direction: column;
-  gap: 16rpx;
+  gap: 20rpx;
 }
 
-.income-option {
+.split-row {
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
+  padding: 24rpx;
+}
+
+.split-header {
   display: flex;
   align-items: center;
-  padding: 28rpx 24rpx;
-  border-radius: var(--radius-md);
+  gap: 10rpx;
+  margin-bottom: 16rpx;
+}
+
+.split-icon {
+  font-size: 32rpx;
+}
+
+.split-label {
+  font-size: 26rpx;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.split-input-row {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border-radius: var(--radius-sm);
   border: 2rpx solid var(--color-border);
-  gap: 20rpx;
-  transition: all 0.2s;
+  padding: 0 20rpx;
 }
 
-.income-option:active {
-  transform: scale(0.98);
-}
-
-.income-opt-budget {
-  background: linear-gradient(135deg, rgba(13, 148, 136, 0.04) 0%, rgba(13, 148, 136, 0.01) 100%);
-  border-color: rgba(13, 148, 136, 0.2);
-}
-
-.income-opt-budget:active {
-  background: rgba(13, 148, 136, 0.1);
+.split-input-row:focus-within {
   border-color: var(--color-primary);
 }
 
-.income-opt-savings {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.04) 0%, rgba(245, 158, 11, 0.01) 100%);
-  border-color: rgba(245, 158, 11, 0.2);
-}
-
-.income-opt-savings:active {
-  background: rgba(245, 158, 11, 0.1);
-  border-color: var(--color-warning);
-}
-
-.income-opt-icon {
-  font-size: 44rpx;
-  flex-shrink: 0;
-}
-
-.income-opt-text {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.income-opt-title {
-  font-size: 28rpx;
+.split-prefix {
+  font-size: 36rpx;
   font-weight: 600;
   color: var(--color-text);
-  margin-bottom: 4rpx;
+  margin-right: 8rpx;
 }
 
-.income-opt-desc {
-  font-size: 22rpx;
-  color: var(--color-text-light);
+.split-input {
+  flex: 1;
+  height: 80rpx;
+  font-size: 36rpx;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+/* 剩余提示 */
+.split-remainder {
+  text-align: center;
+  padding: 12rpx;
+  border-radius: var(--radius-sm);
+  font-size: 26rpx;
+}
+
+.remainder-ok {
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.remainder-pending {
+  background: rgba(245, 158, 11, 0.08);
 }

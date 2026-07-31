@@ -473,9 +473,10 @@
       document.getElementById('modal-confirm')?.addEventListener('click', e => {
         if (e.target === e.currentTarget) this.closeConfirmModal();
       });
-      // 收入分流弹窗
-      document.getElementById('btn-alloc-budget')?.addEventListener('click', () => this.allocateIncome('budget'));
-      document.getElementById('btn-alloc-savings')?.addEventListener('click', () => this.allocateIncome('savings'));
+      // 收入拆分弹窗
+      document.getElementById('input-split-budget')?.addEventListener('input', e => this.onSplitInput('budget', e));
+      document.getElementById('input-split-savings')?.addEventListener('input', e => this.onSplitInput('savings', e));
+      document.getElementById('btn-alloc-confirm')?.addEventListener('click', () => this.confirmIncomeSplit());
       document.getElementById('btn-alloc-later')?.addEventListener('click', () => this.closeIncomeModal());
       document.getElementById('modal-income')?.addEventListener('click', e => {
         if (e.target === e.currentTarget) this.closeIncomeModal();
@@ -535,13 +536,46 @@
       document.getElementById('idx-daily-limit').textContent = fmtMoney(s.dailyLimit);
       document.getElementById('idx-today-expense').textContent = fmtMoney(s.todayExpense);
 
-      // 三大统计卡片
+      // 四大统计卡片
       const incomeKey = LS_PREFIX + 'income_budget_' + s.month;
       const periodIncome = parseFloat(localStorage.getItem(incomeKey) || '0');
-      const totalSavings = Storage.getTotalSavings();
+      const periodSavings = s.plannedSaving || 0;
       document.getElementById('idx-period-income').textContent = fmtMoney(periodIncome);
       document.getElementById('idx-period-expense').textContent = fmtMoney(s.totalExpense);
-      document.getElementById('idx-total-savings').textContent = fmtMoney(totalSavings);
+      document.getElementById('idx-total-savings').textContent = fmtMoney(periodSavings);
+
+      // 现有全部总资金（total_funds）
+      let totalFunds = parseFloat(localStorage.getItem(LS_PREFIX + 'total_funds') || '0');
+      if (!localStorage.getItem(LS_PREFIX + 'total_funds')) {
+        totalFunds = Storage.getTotalSavings();
+        localStorage.setItem(LS_PREFIX + 'total_funds', String(totalFunds));
+      }
+      // 超支自动扣减（每个周期仅一次）
+      const deductedKey = LS_PREFIX + 'overspend_deducted_' + s.month;
+      if (s.remainingBudget < 0 && !localStorage.getItem(deductedKey)) {
+        const deduct = Math.min(Math.abs(s.remainingBudget), totalFunds);
+        totalFunds = Math.round((totalFunds - deduct) * 100) / 100;
+        localStorage.setItem(LS_PREFIX + 'total_funds', String(Math.max(0, totalFunds)));
+        localStorage.setItem(deductedKey, '1');
+      }
+      // 跨周期结余归入
+      const settledKey = LS_PREFIX + 'cycle_settled_' + s.month;
+      if (s.cycleEnd && s.remainingBudget > 0 && !localStorage.getItem(settledKey)) {
+        if (s.cycleEnd < getToday()) {
+          totalFunds = Math.round((totalFunds + s.remainingBudget) * 100) / 100;
+          localStorage.setItem(LS_PREFIX + 'total_funds', String(totalFunds));
+          localStorage.setItem(settledKey, '1');
+        }
+      }
+      document.getElementById('idx-total-funds').textContent = fmtMoney(totalFunds);
+
+      // 0储蓄超支风险
+      const riskBanner = document.getElementById('idx-risk-banner');
+      if (s.remainingBudget < 0 && totalFunds <= 0) {
+        riskBanner.classList.remove('hidden');
+      } else {
+        riskBanner.classList.add('hidden');
+      }
 
       // 进度环
       const pct = Math.min(100, s.expensePercent);
@@ -1307,15 +1341,18 @@
       document.getElementById('modal-confirm').classList.remove('active');
     }
 
-    // ======================== 收入分流弹窗 ========================
+    // ======================== 收入拆分弹窗 ========================
 
-    /** 显示收入分流弹窗 */
     showIncomeModal(amount) {
       document.getElementById('income-alloc-amount').textContent = '+ ¥' + fmtMoney(amount);
+      document.getElementById('input-split-budget').value = '';
+      document.getElementById('input-split-savings').value = '';
+      document.getElementById('split-remaining-val').textContent = fmtMoney(amount);
+      document.getElementById('split-remainder').className = 'split-remainder remainder-pending';
+      document.getElementById('btn-alloc-confirm').disabled = true;
       document.getElementById('modal-income').classList.add('active');
     }
 
-    /** 关闭收入分流弹窗 */
     closeIncomeModal() {
       document.getElementById('modal-income').classList.remove('active');
       this.showToast('记账成功 ✓');
@@ -1323,59 +1360,70 @@
       if (this.state.currentTab === 'index') this.renderIndex();
     }
 
-    /**
-     * 执行收入分配
-     * @param {'budget'|'savings'} target
-     */
-    allocateIncome(target) {
+    onSplitInput(field, e) {
+      let v = e.target.value.replace(/[^\d.]/g, '');
+      const parts = v.split('.');
+      if (parts.length > 2) v = parts[0] + '.' + parts.slice(1).join('');
+      if (parts.length === 2 && parts[1].length > 2) v = parts[0] + '.' + parts[1].substring(0, 2);
+      const val = parseFloat(v) || 0;
+      const total = this.state._pendingIncomeAmount || 0;
+
+      let budget, savings;
+      if (field === 'budget') {
+        budget = val;
+        savings = Math.max(0, Math.round((total - val) * 100) / 100);
+        document.getElementById('input-split-savings').value = savings > 0 ? String(savings) : '';
+      } else {
+        savings = val;
+        budget = Math.max(0, Math.round((total - val) * 100) / 100);
+        document.getElementById('input-split-budget').value = budget > 0 ? String(budget) : '';
+      }
+
+      const remaining = Math.max(0, Math.round((total - budget - savings) * 100) / 100);
+      document.getElementById('split-remaining-val').textContent = fmtMoney(remaining);
+      const ok = Math.abs(budget + savings - total) < 0.01;
+      const remEl = document.getElementById('split-remainder');
+      remEl.className = 'split-remainder ' + (ok ? 'remainder-ok' : 'remainder-pending');
+      remEl.innerHTML = ok ? '<span class="text-sm text-success text-bold">✓ 已全额分配</span>' : '<span class="text-sm">未分配：¥<b>' + fmtMoney(remaining) + '</b></span>';
+      document.getElementById('btn-alloc-confirm').disabled = !ok;
+    }
+
+    confirmIncomeSplit() {
       const amount = this.state._pendingIncomeAmount;
-      if (!amount) {
-        this.closeIncomeModal();
+      if (!amount) { this.closeIncomeModal(); return; }
+      const budgetVal = parseFloat(document.getElementById('input-split-budget').value) || 0;
+      const savingsVal = parseFloat(document.getElementById('input-split-savings').value) || 0;
+
+      if (Math.abs(budgetVal + savingsVal - amount) > 0.01) {
+        this.showToast('分配金额合计必须等于收入总额');
         return;
       }
 
       const month = this.state._pendingIncomeMonth || this.state.month;
       const config = Storage.getBudget(month);
-      if (!config) {
-        // 无预算配置，直接关闭
-        this.closeIncomeModal();
-        return;
-      }
+      if (!config) { this.closeIncomeModal(); return; }
 
-      const oldTotal = config.totalBudget || 0;
-      const oldSaving = config.plannedSaving || 0;
-
-      // 总额度始终增加
-      config.totalBudget = Math.round((oldTotal + amount) * 100) / 100;
-
-      if (target === 'savings') {
-        // 归入储蓄：计划储蓄同步增长
-        config.plannedSaving = Math.round((oldSaving + amount) * 100) / 100;
-      }
-      // 归入消费预算：plannedSaving 不变，availableBudget 自动增大
-
-      // 重算
+      config.totalBudget = Math.round(((config.totalBudget || 0) + budgetVal) * 100) / 100;
+      config.plannedSaving = Math.round(((config.plannedSaving || 0) + savingsVal) * 100) / 100;
       config.availableBudget = Math.max(0, (config.totalBudget || 0) - (config.plannedSaving || 0));
-      const cycleDays = config.cycleDays || 30;
-      config.dailyLimit = Math.round((config.availableBudget / Math.max(1, cycleDays)) * 100) / 100;
-
-      // 保存
+      const cd = config.cycleDays || 30;
+      config.dailyLimit = Math.round((config.availableBudget / Math.max(1, cd)) * 100) / 100;
       Storage.saveBudget(config);
 
-      // 归入消费预算时，累加月度预算收入计数器
-      if (target === 'budget') {
-        const incomeKey = LS_PREFIX + 'income_budget_' + month;
-        const current = parseFloat(localStorage.getItem(incomeKey) || '0');
-        localStorage.setItem(incomeKey, (current + amount).toFixed(2));
+      if (budgetVal > 0) {
+        const ik = LS_PREFIX + 'income_budget_' + month;
+        const cur = parseFloat(localStorage.getItem(ik) || '0');
+        localStorage.setItem(ik, (cur + budgetVal).toFixed(2));
+      }
+      if (savingsVal > 0) {
+        const tf = parseFloat(localStorage.getItem(LS_PREFIX + 'total_funds') || '0');
+        localStorage.setItem(LS_PREFIX + 'total_funds', (tf + savingsVal).toFixed(2));
       }
 
-      // 关闭弹窗
       document.getElementById('modal-income').classList.remove('active');
       this.state._pendingIncomeAmount = 0;
       this.state._pendingIncomeMonth = '';
-
-      const label = target === 'budget' ? '已归入消费预算 ✓' : '已归入计划储蓄 ✓';
-      this.showToast(label);
+      this.showToast('已分配 ✓');
       this.loadState();
       if (this.state.currentTab === 'index') this.renderIndex();
     }

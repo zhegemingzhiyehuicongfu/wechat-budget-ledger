@@ -25,8 +25,11 @@ Page({
     submitting: false,
     showCategoryPicker: false,
     showDatePicker: false,
-    showIncomeModal: false,      // 收入分流弹窗
-    incomeAmount: 0,              // 待分配的收入金额（暂存）
+    showIncomeModal: false,      // 收入拆分弹窗
+    incomeAmount: 0,              // 待分配的收入金额
+    splitBudget: '',              // 拆分：划入消费金额
+    splitSavings: '',             // 拆分：划入储蓄金额
+    splitRemaining: 0,            // 拆分：剩余未分配
     todayExpense: 0,         // 今日已消费金额
     dailyLimit: 0,           // 今日建议上限
     displayTodayExpense: '0.00',
@@ -234,11 +237,14 @@ Page({
       });
 
       if (res.code === 0) {
-        // ===== 收入记账成功后弹窗选择资金归处 =====
+        // ===== 收入记账成功后弹窗拆分分配 =====
         if (type === 'income') {
           this.setData({
             showIncomeModal: true,
             incomeAmount: amountVal,
+            splitBudget: '',
+            splitSavings: '',
+            splitRemaining: amountVal,
             submitting: false
           });
           util.hideLoading();
@@ -351,39 +357,59 @@ Page({
     // 空函数，仅用于 catchtap 阻止冒泡
   },
 
-  // ==================== 收入分流弹窗 ====================
+  // ==================== 收入拆分弹窗 ====================
 
-  /** 关闭收入分流弹窗（用户取消） */
+  /** 关闭收入拆分弹窗（取消） */
   closeIncomeModal() {
-    const amount = this.data.amount;
-    const note = this.data.note;
     this.setData({ showIncomeModal: false, amount: '', note: '' });
     this.loadBudgetAndTodayData();
     util.showToast('记账成功 ✓', 'success');
   },
 
-  /**
-   * 收入归入消费预算 — 增加可消费总额，重算每日花销
-   */
-  async allocateToBudget() {
-    await this._applyIncomeAllocation('budget');
+  /** 拆分：消费金额输入 */
+  onSplitBudgetInput(e) {
+    let v = e.detail.value.replace(/[^\d.]/g, '');
+    const parts = v.split('.');
+    if (parts.length > 2) v = parts[0] + '.' + parts.slice(1).join('');
+    if (parts.length === 2 && parts[1].length > 2) v = parts[0] + '.' + parts[1].substring(0, 2);
+    const budget = parseFloat(v) || 0;
+    const savings = Math.round((this.data.incomeAmount - budget) * 100) / 100;
+    const remaining = Math.round((this.data.incomeAmount - budget - Math.max(0, savings)) * 100) / 100;
+    this.setData({
+      splitBudget: v,
+      splitSavings: savings > 0 ? String(savings) : '',
+      splitRemaining: Math.max(0, remaining)
+    });
   },
 
-  /**
-   * 收入归入计划储蓄 — 累加储蓄总额，不动消费预算
-   */
-  async allocateToSavings() {
-    await this._applyIncomeAllocation('savings');
+  /** 拆分：储蓄金额输入 */
+  onSplitSavingsInput(e) {
+    let v = e.detail.value.replace(/[^\d.]/g, '');
+    const parts = v.split('.');
+    if (parts.length > 2) v = parts[0] + '.' + parts.slice(1).join('');
+    if (parts.length === 2 && parts[1].length > 2) v = parts[0] + '.' + parts[1].substring(0, 2);
+    const savings = parseFloat(v) || 0;
+    const budget = Math.round((this.data.incomeAmount - savings) * 100) / 100;
+    const remaining = Math.round((this.data.incomeAmount - Math.max(0, budget) - savings) * 100) / 100;
+    this.setData({
+      splitSavings: v,
+      splitBudget: budget > 0 ? String(budget) : '',
+      splitRemaining: Math.max(0, remaining)
+    });
   },
 
-  /**
-   * 执行收入分配逻辑
-   * @param {'budget'|'savings'} target
-   */
-  async _applyIncomeAllocation(target) {
-    const { incomeAmount, budgetConfig } = this.data;
+  /** 确认拆分分配 */
+  async confirmIncomeSplit() {
+    const { incomeAmount, splitBudget, splitSavings, budgetConfig } = this.data;
+    const budgetVal = parseFloat(splitBudget) || 0;
+    const savingsVal = parseFloat(splitSavings) || 0;
+
+    if (Math.abs(budgetVal + savingsVal - incomeAmount) > 0.01) {
+      util.showToast('分配金额合计必须等于收入总额');
+      return;
+    }
+
     if (!budgetConfig) {
-      // 无预算配置时，仅关闭弹窗
       this.setData({ showIncomeModal: false, amount: '', note: '' });
       this.loadBudgetAndTodayData();
       util.showToast('记账成功 ✓', 'success');
@@ -393,46 +419,38 @@ Page({
     util.showLoading('更新预算...');
 
     try {
-      const config = JSON.parse(JSON.stringify(budgetConfig)); // 深拷贝
-      const oldTotal = config.totalBudget || 0;
+      const config = JSON.parse(JSON.stringify(budgetConfig));
       const oldSaving = config.plannedSaving || 0;
 
-      // 总额度始终增加（收入增加了总资金池）
-      config.totalBudget = Math.round((oldTotal + incomeAmount) * 100) / 100;
-
-      if (target === 'savings') {
-        // 归入储蓄：计划储蓄同步增长
-        config.plannedSaving = Math.round((oldSaving + incomeAmount) * 100) / 100;
-      }
-      // 归入消费预算：plannedSaving 不变，availableBudget 自动增大
-
-      // 重算可消费总额
+      // 总额度增加消费分配部分；储蓄部分不进入消费池
+      config.totalBudget = Math.round(((config.totalBudget || 0) + budgetVal) * 100) / 100;
+      config.plannedSaving = Math.round((oldSaving + savingsVal) * 100) / 100;
       config.availableBudget = Math.max(0, (config.totalBudget || 0) - (config.plannedSaving || 0));
-
-      // 重算每日建议上限
       const cycleDays = config.cycleDays || 30;
       config.dailyLimit = Math.round((config.availableBudget / Math.max(1, cycleDays)) * 100) / 100;
 
-      // 保存到云端 + 本地
       await cloud.saveBudget(config);
 
-      // 归入消费预算时，累加月度预算收入计数器（用于首页统计卡片）
-      if (target === 'budget') {
+      // 计数器：归入消费的收入
+      if (budgetVal > 0) {
         const incomeKey = 'income_budget_' + this.data.month;
-        const current = wx.getStorageSync(incomeKey) || 0;
-        wx.setStorageSync(incomeKey, Math.round((current + incomeAmount) * 100) / 100);
+        const cur = wx.getStorageSync(incomeKey) || 0;
+        wx.setStorageSync(incomeKey, Math.round((cur + budgetVal) * 100) / 100);
+      }
+
+      // 归入储蓄 → 累加 total_funds（现有全部总资金）
+      if (savingsVal > 0) {
+        const funds = wx.getStorageSync('total_funds') || 0;
+        wx.setStorageSync('total_funds', Math.round((funds + savingsVal) * 100) / 100);
       }
 
       this.setData({ showIncomeModal: false, amount: '', note: '', budgetConfig: config });
       this.loadBudgetAndTodayData();
-
-      const label = target === 'budget' ? '已归入消费预算 ✓' : '已归入计划储蓄 ✓';
-      util.showToast(label, 'success');
+      util.showToast('已分配 ✓', 'success');
     } catch (err) {
       console.error('收入分配失败:', err);
       util.showToast('分配失败，请重试');
     }
-
     util.hideLoading();
   }
 });
