@@ -336,6 +336,12 @@
       <div class="info-tip">
         <span class="text-xs text-light">💡 提示：储蓄仅做账面台账记录，不涉及真实资金划转，用于帮您规划消费。</span>
       </div>
+
+      <!-- 数据清零按钮 -->
+      <div class="reset-section">
+        <div class="reset-divider"></div>
+        <button class="btn-reset-all" id="btn-reset-data">🗑 全部数据清零，重新开始</button>
+      </div>
     </div>
 
     <!-- ==================== 底部 Tab 栏 ==================== -->
@@ -492,6 +498,20 @@
         <div class="modal-body" id="modal-alert-msg"></div>
         <div class="modal-footer">
           <button class="btn btn-primary" id="btn-alert-ok">知道了</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 清零确认弹窗 ==================== -->
+    <div class="modal-overlay" id="modal-reset" style="align-items:center">
+      <div class="modal-dialog" style="max-width:320px">
+        <div class="modal-title" style="color:#DC2626">⚠️ 确认清空全部数据</div>
+        <div class="modal-body" style="color:#991B1B">
+          确认将清空所有账单、预算设置、储蓄数据、周期记录，数据无法恢复，确定执行吗？
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline flex-1" id="btn-reset-cancel">取消</button>
+          <button class="btn btn-danger flex-1" id="btn-reset-ok">确认清空</button>
         </div>
       </div>
     </div>

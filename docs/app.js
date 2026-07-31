@@ -442,6 +442,13 @@
       });
       // 保存预算
       document.getElementById('btn-save-budget')?.addEventListener('click', () => this.saveBudget());
+      // 数据清零
+      document.getElementById('btn-reset-data')?.addEventListener('click', () => this.showResetConfirm());
+      document.getElementById('btn-reset-cancel')?.addEventListener('click', () => this.closeResetModal());
+      document.getElementById('btn-reset-ok')?.addEventListener('click', () => this.confirmReset());
+      document.getElementById('modal-reset')?.addEventListener('click', e => {
+        if (e.target === e.currentTarget) this.closeResetModal();
+      });
       // 分类管理
       document.getElementById('btn-categories')?.addEventListener('click', () => this.openCategoryModal());
       // 分类弹窗
@@ -1339,6 +1346,65 @@
 
     closeConfirmModal() {
       document.getElementById('modal-confirm').classList.remove('active');
+    }
+
+    // ======================== 全部数据清零 ========================
+
+    showResetConfirm() {
+      document.getElementById('modal-reset').classList.add('active');
+    }
+
+    closeResetModal() {
+      document.getElementById('modal-reset').classList.remove('active');
+    }
+
+    confirmReset() {
+      try {
+        // 清空所有该应用的 localStorage 数据
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && (key.indexOf(LS_PREFIX) === 0 ||
+              key === 'total_funds' ||
+              key.indexOf('income_budget_') === 0 ||
+              key.indexOf('overspend_deducted_') === 0 ||
+              key.indexOf('cycle_settled_') === 0)) {
+            keysToRemove.push(key);
+          }
+        }
+        keysToRemove.forEach(k => localStorage.removeItem(k));
+      } catch (e) {
+        console.error('清空数据失败:', e);
+      }
+
+      document.getElementById('modal-reset').classList.remove('active');
+      this.showToast('数据已清空 ✓');
+
+      // 重置状态
+      this.state = {
+        currentTab: 'settings',
+        month: getCurrentMonth(),
+        totalBudget: 0, plannedSaving: 0, availableBudget: 0,
+        totalExpense: 0, remainingBudget: 0, expensePercent: 0,
+        dailyLimit: 0, todayExpense: 0, remainingDays: 0,
+        categories: DEFAULT_CATEGORIES.map(c => ({ ...c, spent: 0 })),
+        categoryList: [], records: [], totalIncome: 0,
+        budgetUsedPercent: 0, hasBudget: false,
+        showWarning: false, warningText: '',
+        dailyAffordable: 0, dailyCompression: 0,
+        overQuotaCategories: [],
+        cycleStart: getDefaultCycleStart(), cycleEnd: getDefaultCycleEnd(),
+        cycleDays: BudgetCalc.calcDaysBetween(getDefaultCycleStart(), getDefaultCycleEnd()),
+        calendarYear: new Date().getFullYear(), calendarMonth: new Date().getMonth() + 1,
+        editingCategory: null, editName: '', editQuota: '', editColor: '#0D9488',
+        recordType: 'expense', recordAmount: '', recordCategory: '', recordNote: '',
+        recordDate: getToday(),
+        statsMonth: getCurrentMonth(), statsCurrentMonth: getCurrentMonth(),
+        categoryStats: [], dailyStats: [], maxDailyExpense: 0,
+        listPage: 1, listMonth: getCurrentMonth(),
+        allMonths: []
+      };
+      this.renderSettings();
     }
 
     // ======================== 收入拆分弹窗 ========================

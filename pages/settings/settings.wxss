@@ -165,7 +165,46 @@
 /* ========== 提示文字 ========== */
 .info-tip {
   text-align: center;
-  padding: 24rpx 0 80rpx;
+  padding: 24rpx 0 16rpx;
+}
+
+/* ========== 数据清零按钮 ========== */
+.reset-section {
+  padding: 0 0 80rpx;
+}
+
+.reset-divider {
+  height: 1rpx;
+  background: var(--color-border);
+  margin-bottom: 32rpx;
+}
+
+.btn-reset {
+  width: 100%;
+  background: transparent;
+  color: #DC2626;
+  border: 2rpx solid #FECACA;
+  border-radius: var(--radius-md);
+  padding: 24rpx;
+  font-size: 28rpx;
+  text-align: center;
+}
+
+.btn-reset:active {
+  background: #FEF2F2;
+  border-color: #F87171;
+}
+
+/* 清零确认弹窗 */
+.reset-modal {
+  width: 580rpx;
+  padding: 40rpx 36rpx 32rpx;
+}
+
+.reset-body {
+  font-size: 28rpx;
+  color: #991B1B;
+  line-height: 1.7;
 }
 
 /* ================================================================

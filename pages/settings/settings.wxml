@@ -142,6 +142,28 @@
       </text>
     </view>
 
+    <!-- ========== 数据清零按钮 ========== -->
+    <view class="reset-section">
+      <view class="reset-divider"></view>
+      <button class="btn-reset" bindtap="showResetConfirm">
+        🗑 全部数据清零，重新开始
+      </button>
+    </view>
+
+  </view>
+
+  <!-- ========== 清零确认弹窗 ========== -->
+  <view wx:if="{{showResetModal}}" class="modal-mask" bindtap="cancelReset">
+    <view class="modal-content reset-modal" catchtap="preventBubble">
+      <view class="modal-title">⚠️ 确认清空全部数据</view>
+      <view class="modal-body reset-body">
+        <text>确认将清空所有账单、预算设置、储蓄数据、周期记录，数据无法恢复，确定执行吗？</text>
+      </view>
+      <view class="modal-footer">
+        <button class="btn-outline flex-1" bindtap="cancelReset">取消</button>
+        <button class="btn-danger flex-1" bindtap="confirmReset">确认清空</button>
+      </view>
+    </view>
   </view>
 </view>
 

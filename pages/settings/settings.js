@@ -39,6 +39,7 @@ Page({
     // UI
     loading: false,
     saving: false,
+    showResetModal: false,      // 清零确认弹窗
 
     // ===== 日历弹窗状态 =====
     showCalendar: false,
@@ -444,5 +445,55 @@ Page({
     }
 
     util.hideLoading();
+  },
+
+  // ==================== 全部数据清零 ====================
+
+  /** 弹出清零确认弹窗 */
+  showResetConfirm() {
+    this.setData({ showResetModal: true });
+  },
+
+  /** 取消清零 */
+  cancelReset() {
+    this.setData({ showResetModal: false });
+  },
+
+  /** 确认清空全部数据 */
+  confirmReset() {
+    try {
+      // 清空所有 localStorage 数据
+      const info = wx.getStorageInfoSync();
+      (info.keys || []).forEach(function (k) {
+        if (k.indexOf('budget_ledger_') === 0 || k.indexOf('income_budget_') === 0 ||
+            k === 'total_funds' || k === 'temp_categories' ||
+            k.indexOf('overspend_deducted_') === 0 || k.indexOf('cycle_settled_') === 0) {
+          wx.removeStorageSync(k);
+        }
+      });
+      // 也清除全局变量
+      const app = getApp();
+      if (app && app.globalData) {
+        app.globalData.budgetConfig = null;
+      }
+    } catch (e) {
+      console.error('清空数据失败:', e);
+    }
+
+    this.setData({ showResetModal: false });
+    util.showToast('数据已清空 ✓', 'success');
+
+    // 重新加载页面
+    var self = this;
+    setTimeout(function () {
+      self.setData({
+        totalBudget: '', plannedSaving: '',
+        availableBudget: 0, dailyLimit: 0,
+        displayAvailable: '0.00', displayDaily: '0.00',
+        categories: [],
+        isEdit: false, existingConfig: null
+      });
+      self.resetCycleToDefault();
+    }, 300);
   }
 });
