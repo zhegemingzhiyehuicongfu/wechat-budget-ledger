@@ -1,0 +1,222 @@
+<!--
+  设置页面 — 预算周期配置 + 区间日历选择
+-->
+<view class="container">
+
+  <!-- 加载中 -->
+  <view wx:if="{{loading}}" class="loading-container">
+    <text class="text-secondary">加载中...</text>
+  </view>
+
+  <view wx:else>
+
+    <!-- ========== 预算周期选择 ========== -->
+    <view class="card" bindtap="openCalendar">
+      <view class="card-title">
+        <text>📅 预算周期</text>
+        <text class="cycle-edit-hint text-sm text-light">点击修改 ›</text>
+      </view>
+      <view class="cycle-display">
+        <view class="cycle-date-box">
+          <text class="cycle-date-label text-xs text-light">起始日</text>
+          <text class="cycle-date-value">{{displayCycleStart}}</text>
+        </view>
+        <view class="cycle-arrow">
+          <text class="cycle-arrow-text">→</text>
+        </view>
+        <view class="cycle-date-box">
+          <text class="cycle-date-label text-xs text-light">截止日</text>
+          <text class="cycle-date-value">{{displayCycleEnd}}</text>
+        </view>
+        <view class="cycle-days-badge">
+          <text class="text-sm text-bold text-primary">{{cycleDays}}天</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ========== 额度设置 ========== -->
+    <view class="card">
+      <view class="card-title">💰 额度设置</view>
+
+      <!-- 周期总额度 -->
+      <view class="form-group">
+        <view class="form-label">
+          <text>周期总额度</text>
+          <text class="required">*</text>
+        </view>
+        <view class="input-with-prefix">
+          <text class="prefix">¥</text>
+          <input class="form-input prefix-input"
+                 type="digit"
+                 placeholder="请输入本周期可支配总金额"
+                 value="{{totalBudget}}"
+                 bindinput="onTotalBudgetInput" />
+        </view>
+        <text class="form-hint text-xs text-light mt-8">
+          本发薪周期内可用于消费和储蓄的全部资金
+        </text>
+      </view>
+
+      <!-- 周期计划储蓄 -->
+      <view class="form-group">
+        <view class="form-label">
+          <text>周期计划储蓄</text>
+        </view>
+        <view class="input-with-prefix">
+          <text class="prefix">¥</text>
+          <input class="form-input prefix-input"
+                 type="digit"
+                 placeholder="计划本周期存多少钱"
+                 value="{{plannedSaving}}"
+                 bindinput="onSavingInput" />
+        </view>
+        <text class="form-hint text-xs text-light mt-8">
+          这笔金额将从总额度中预先扣除，单独计入储蓄总账
+        </text>
+      </view>
+    </view>
+
+    <!-- ========== 自动计算结果 ========== -->
+    <view class="card result-card">
+      <view class="card-title">📐 自动计算结果</view>
+
+      <view class="formula-box">
+        <text class="formula-text text-sm text-secondary">
+          周期可消费总额 = 周期总额度 - 周期计划储蓄额
+        </text>
+      </view>
+
+      <view class="result-grid">
+        <view class="result-item">
+          <text class="result-label">可消费总额</text>
+          <text class="result-value amount saving">{{displayAvailable}}</text>
+        </view>
+        <view class="result-divider"></view>
+        <view class="result-item">
+          <text class="result-label">每日建议上限</text>
+          <text class="result-value amount">{{displayDaily}}</text>
+        </view>
+      </view>
+
+      <view class="result-desc text-xs text-secondary mt-16">
+        <text>将 {{displayAvailable}} 元均分到 {{cycleDays}} 天，</text>
+        <text>建议每日消费不超过 {{displayDaily}} 元</text>
+      </view>
+    </view>
+
+    <!-- ========== 分类配额管理入口 ========== -->
+    <view class="card" bindtap="goToCategories">
+      <view class="flex-between">
+        <view>
+          <text class="text-bold">📋 支出分类管理</text>
+          <view class="mt-8">
+            <text class="text-sm text-secondary">
+              共 {{categories.length}} 个分类，为每个分类设置周期配额
+            </text>
+          </view>
+        </view>
+        <text class="arrow-link">设置 ›</text>
+      </view>
+
+      <!-- 分类预览标签 -->
+      <view class="category-tags mt-16" wx:if="{{categories.length > 0}}">
+        <view wx:for="{{categories}}" wx:key="name" class="cat-tag"
+              style="background: {{item.color || '#0D9488'}}15; color: {{item.color || '#0D9488'}};">
+          <text>{{item.name}}</text>
+          <text wx:if="{{item.quota > 0}}"> ¥{{item.quota}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ========== 保存按钮 ========== -->
+    <view class="save-section">
+      <button class="btn-primary" bindtap="saveBudget" loading="{{saving}}" disabled="{{saving}}">
+        {{isEdit ? '✓ 更新预算配置' : '✓ 保存预算配置'}}
+      </button>
+    </view>
+
+    <!-- ========== 说明提示 ========== -->
+    <view class="info-tip">
+      <text class="text-xs text-light">
+        💡 提示：储蓄仅做账面台账记录，不涉及真实资金划转，用于帮您规划消费。
+      </text>
+    </view>
+
+  </view>
+</view>
+
+<!-- ==================== 日历区间选择弹窗 ==================== -->
+<view wx:if="{{showCalendar}}" class="calendar-mask" bindtap="closeCalendar">
+  <view class="calendar-modal" catchtap="preventBubble">
+
+    <!-- 标题栏 -->
+    <view class="cal-title-bar">
+      <text class="cal-title">选择预算周期</text>
+      <view class="cal-close" bindtap="closeCalendar">✕</view>
+    </view>
+
+    <!-- 选择提示 -->
+    <view class="cal-hint text-xs text-secondary">
+      <text wx:if="{{!cycleStart}}">请点击起始日期</text>
+      <text wx:elif="{{!cycleEnd}}">请点击截止日期</text>
+      <text wx:else>已选定周期，可重新选择</text>
+    </view>
+
+    <!-- 月份导航 -->
+    <view class="cal-nav-bar">
+      <view class="cal-nav-btn" bindtap="calPrevMonth">
+        <text class="cal-nav-arrow">‹</text>
+      </view>
+      <text class="cal-month-label">{{calendarYear}}年 {{calendarMonth}}月</text>
+      <view class="cal-nav-btn" bindtap="calNextMonth">
+        <text class="cal-nav-arrow">›</text>
+      </view>
+    </view>
+
+    <!-- 星期头 -->
+    <view class="cal-weekday-row">
+      <text wx:for="{{weekdayLabels}}" wx:key="*this" class="cal-weekday">{{item}}</text>
+    </view>
+
+    <!-- 日期网格 -->
+    <view class="cal-day-grid">
+      <view wx:for="{{calendarCells}}" wx:key="index"
+            class="cal-cell {{item.cls}}"
+            data-date="{{item.date}}"
+            data-empty="{{item.empty}}"
+            bindtap="onCalendarDayTap">
+        <text wx:if="{{!item.empty}}" class="cal-day-num">{{item.day}}</text>
+      </view>
+    </view>
+
+    <!-- 已选范围预览 -->
+    <view class="cal-range-bar">
+      <view class="cal-range-item">
+        <view class="cal-range-dot cal-dot-start"></view>
+        <text class="text-sm">{{cycleStart || '—'}}</text>
+        <text class="text-xs text-light ml-8">起始</text>
+      </view>
+      <text class="cal-range-sep">→</text>
+      <view class="cal-range-item">
+        <view class="cal-range-dot cal-dot-end"></view>
+        <text class="text-sm">{{cycleEnd || '—'}}</text>
+        <text class="text-xs text-light ml-8">截止</text>
+      </view>
+      <view wx:if="{{cycleStart && cycleEnd}}" class="cal-range-days">
+        <text class="text-sm text-bold text-primary">{{previewCycleDays}}天</text>
+      </view>
+    </view>
+
+    <!-- 快捷操作 + 确认 -->
+    <view class="cal-actions">
+      <view class="cal-quick">
+        <text class="cal-quick-btn text-sm" bindtap="calSetThisMonth">本月</text>
+        <text class="cal-quick-btn text-sm" bindtap="calClearRange">清除</text>
+      </view>
+      <button class="btn-primary cal-confirm-btn" bindtap="confirmCycle"
+              disabled="{{!cycleStart || !cycleEnd}}">
+        确认周期
+      </button>
+    </view>
+  </view>
+</view>

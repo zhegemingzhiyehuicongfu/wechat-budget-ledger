@@ -1,0 +1,78 @@
+/**
+ * 分类管理页面样式
+ */
+
+/* ========== 新增按钮 ========== */
+.add-btn {
+  padding: 8rpx 20rpx;
+  border: 2rpx solid var(--color-primary);
+  border-radius: 20rpx;
+}
+
+/* ========== 分类项 ========== */
+.cat-item {
+  padding: 24rpx 0;
+  border-bottom: 2rpx solid var(--color-divider);
+}
+
+.cat-item:last-child {
+  border-bottom: none;
+}
+
+.cat-color-dot {
+  width: 32rpx;
+  height: 32rpx;
+  border-radius: 50%;
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+
+.cat-name {
+  font-size: 30rpx;
+  font-weight: 500;
+}
+
+.cat-quota {
+  display: block;
+  margin-top: 4rpx;
+}
+
+.action-icon-btn {
+  padding: 8rpx 16rpx;
+}
+
+/* ========== 颜色选择器 ========== */
+.color-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.color-option {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 4rpx solid transparent;
+  transition: border-color 0.2s;
+}
+
+.color-option.selected {
+  border-color: var(--color-text);
+  box-shadow: 0 0 0 4rpx rgba(0, 0, 0, 0.1);
+}
+
+.color-check {
+  font-size: 28rpx;
+  color: #FFFFFF;
+  font-weight: 700;
+  text-shadow: 0 1rpx 2rpx rgba(0, 0, 0, 0.3);
+}
+
+/* ========== 提示 ========== */
+.info-tip {
+  text-align: center;
+  padding: 24rpx 0 80rpx;
+}

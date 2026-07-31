@@ -1,0 +1,8 @@
+{
+  "description": "私有配置（不纳入版本管理）",
+  "setting": {
+    "compileHotReLoad": true,
+    "urlCheck": true
+  },
+  "condition": {}
+}

@@ -1,0 +1,139 @@
+<!--
+  统计页面 — 月度收支统计、分类占比、每日趋势
+-->
+<view class="container">
+
+  <!-- ========== 月份切换 ========== -->
+  <view class="month-bar card flex-between">
+    <view class="month-arrow" bindtap="prevMonth">‹</view>
+    <text class="month-text">{{month}}</text>
+    <view class="month-arrow {{month === currentMonth ? 'disabled' : ''}}"
+          bindtap="nextMonth">›</view>
+  </view>
+
+  <!-- 加载中 -->
+  <view wx:if="{{loading}}" class="loading-container">
+    <text class="text-secondary">加载中...</text>
+  </view>
+
+  <view wx:else>
+
+    <!-- ===== 收支汇总卡片 ===== -->
+    <view class="stats-summary card">
+      <view class="summary-grid">
+        <view class="summary-cell">
+          <text class="cell-label">总收入</text>
+          <view class="cell-value"><text class="amount income">{{displayIncome}}</text></view>
+        </view>
+        <view class="summary-cell">
+          <text class="cell-label">总支出</text>
+          <view class="cell-value"><text class="amount expense">{{displayExpense}}</text></view>
+        </view>
+        <view class="summary-cell">
+          <text class="cell-label">账面储蓄</text>
+          <view class="cell-value"><text class="amount saving">{{displaySavings}}</text></view>
+        </view>
+        <view class="summary-cell">
+          <text class="cell-label">剩余可消费</text>
+          <view class="cell-value">
+            <text class="amount {{remainingBudget < 0 ? 'expense' : 'saving'}}">{{displayRemaining}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 预算使用进度条 -->
+      <view wx:if="{{availableBudget > 0}}" class="budget-usage mt-24">
+        <view class="flex-between mb-8">
+          <text class="text-sm text-secondary">预算使用进度</text>
+          <text class="text-sm {{budgetUsedPercent >= 90 ? 'text-danger' : ''}} text-bold">
+            {{displayBudgetPercent}}%
+          </text>
+        </view>
+        <view class="usage-bar-wrap">
+          <view class="usage-bar {{budgetUsedPercent >= 90 ? 'bar-danger' : ''}}"
+                style="width: {{budgetUsedPercent}}%;">
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- ===== 分类支出占比 ===== -->
+    <view class="card">
+      <view class="card-title">
+        <text>📊 分类支出占比</text>
+      </view>
+
+      <view wx:if="{{!hasCategoryData}}" class="empty-state" style="padding: 60rpx 0;">
+        <text class="text-sm text-secondary">本月暂无支出数据</text>
+      </view>
+
+      <view wx:else>
+        <!-- 简易横向柱状图 — 分类占比 -->
+        <view wx:for="{{categoryStats}}" wx:key="name" class="category-stat-row"
+              wx:if="{{item.spent > 0}}">
+          <view class="flex-between mb-8">
+            <view class="flex-row">
+              <view class="stat-dot" style="background: {{item.color || '#0D9488'}};"></view>
+              <text class="text-sm">{{item.name}}</text>
+            </view>
+            <view class="stat-amount">
+              <text class="text-sm text-bold">{{item.displaySpent}}</text>
+              <text class="text-sm text-light"> ({{item.percent}}%)</text>
+            </view>
+          </view>
+          <view class="stat-bar-wrap">
+            <view class="stat-bar" style="width: {{item.percent}}%; background: {{item.color || '#0D9488'}};"></view>
+          </view>
+          <!-- 配额对比 -->
+          <view wx:if="{{item.quota > 0}}" class="flex-between mt-4">
+            <text class="text-xs text-light">配额 {{item.displayQuota}}</text>
+            <text wx:if="{{item.spent > item.quota}}" class="text-xs text-danger">超支 {{item.displayOver}}</text>
+            <text wx:else class="text-xs text-secondary">剩余 {{item.displayOver}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- ===== 每日消费趋势 ===== -->
+    <view wx:if="{{dailyStats.length > 0}}" class="card">
+      <view class="card-title">
+        <text>📈 每日消费趋势</text>
+      </view>
+      <scroll-view class="daily-chart" scroll-x enable-flex>
+        <view class="chart-inner">
+          <view wx:for="{{dailyStats}}" wx:key="date" class="daily-bar-col">
+            <view class="bar-col-fill">
+              <view class="bar-fill"
+                    style="height: {{item.barHeight}}%; background: {{item.barColor}};">
+              </view>
+            </view>
+            <text class="bar-col-label text-xs text-light">{{item.day}}</text>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+
+    <!-- ===== 超支调整建议 ===== -->
+    <view wx:if="{{remainingBudget < 0}}" class="card compression-card">
+      <view class="flex-row">
+        <text class="text-xl">🔴</text>
+        <view class="ml-16">
+          <text class="text-bold">超支调整建议</text>
+          <view class="mt-8 text-sm text-secondary">
+            <text>已知超支 </text>
+            <text class="text-bold text-danger">{{displayAbsRemaining}}</text>
+            <text> 元，剩余预算周期 </text>
+            <text class="text-bold">{{displayRemainingDays}}</text>
+            <text> 天。</text>
+          </view>
+          <view class="mt-4 text-sm text-secondary">
+            <text>想要平衡整体预算，后续每日花销建议控制在 </text>
+            <text class="text-bold text-primary">{{displayDailyAffordable}}</text>
+            <text> 元左右。</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+  </view>
+</view>

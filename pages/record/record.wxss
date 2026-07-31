@@ -1,0 +1,178 @@
+/**
+ * 记账页面样式
+ */
+
+/* ========== 类型切换 ========== */
+.type-switch {
+  display: flex;
+  flex-direction: row;
+  padding: 8rpx;
+  gap: 8rpx;
+}
+
+.type-tab {
+  flex: 1;
+  text-align: center;
+  padding: 24rpx 0;
+  border-radius: var(--radius-sm);
+  font-size: 30rpx;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  background: var(--color-bg);
+  transition: all 0.2s;
+}
+
+.type-tab.active {
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.type-tab.active.expense {
+  background: var(--color-danger);
+}
+
+.type-tab.active.income {
+  background: var(--color-success);
+}
+
+/* ========== 金额输入 ========== */
+.amount-card {
+  padding: 32rpx;
+}
+
+.amount-label {
+  font-size: 28rpx;
+  color: var(--color-text-secondary);
+  margin-bottom: 16rpx;
+}
+
+.amount-input-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24rpx 0;
+}
+
+.currency {
+  font-size: 56rpx;
+  font-weight: 300;
+  color: var(--color-text);
+  margin-right: 12rpx;
+}
+
+.amount-input {
+  font-size: 64rpx;
+  font-weight: 700;
+  color: var(--color-text);
+  text-align: center;
+  flex: 1;
+  height: 100rpx;
+  line-height: 100rpx;
+}
+
+/* 快捷金额 */
+.quick-amounts {
+  flex-wrap: wrap;
+  gap: 16rpx;
+  justify-content: center;
+  margin-top: 16rpx;
+}
+
+.quick-btn {
+  padding: 12rpx 28rpx;
+  background: var(--color-bg);
+  border-radius: 28rpx;
+  font-size: 26rpx;
+  color: var(--color-text-secondary);
+  transition: all 0.2s;
+}
+
+.quick-btn:active {
+  background: var(--color-primary);
+  color: #FFFFFF;
+}
+
+/* ========== 表单行 ========== */
+.form-row {
+  padding: 12rpx 0;
+}
+
+.form-value {
+  font-size: 28rpx;
+  color: var(--color-text);
+}
+
+.form-value.placeholder {
+  color: var(--color-text-light);
+}
+
+.arrow {
+  font-size: 36rpx;
+  color: var(--color-text-light);
+  margin-left: 12rpx;
+}
+
+/* ========== 今日消费提示 ========== */
+.today-hint {
+  padding: 24rpx;
+  text-align: center;
+  background: var(--color-bg);
+}
+
+/* ========== 提交按钮 ========== */
+.submit-section {
+  padding: 48rpx 0 80rpx;
+}
+
+/* ========== 分类选择弹窗 ========== */
+.category-picker {
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.category-list {
+  flex: 1;
+  max-height: 50vh;
+  margin-bottom: 24rpx;
+}
+
+.category-option {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 16rpx;
+  border-radius: var(--radius-sm);
+  margin-bottom: 8rpx;
+  transition: background 0.2s;
+}
+
+.category-option:active {
+  background: var(--color-bg);
+}
+
+.category-option.selected {
+  background: rgba(13, 148, 136, 0.08);
+}
+
+.cat-option-dot {
+  width: 20rpx;
+  height: 20rpx;
+  border-radius: 50%;
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+
+.cat-option-name {
+  flex: 1;
+  font-size: 28rpx;
+}
+
+.cat-option-quota {
+  margin-right: 16rpx;
+}
+
+.cat-option-check {
+  font-size: 32rpx;
+  color: var(--color-primary);
+  font-weight: 700;
+}

@@ -1,0 +1,108 @@
+<!--
+  分类管理页面 — 自定义支出分类及其月度配额
+-->
+<view class="container">
+
+  <!-- ========== 分类列表 ========== -->
+  <view class="card">
+    <view class="card-title flex-between">
+      <text>📋 支出分类 ({{categories.length}})</text>
+      <view class="add-btn text-primary text-sm" bindtap="openAddModal">+ 新增</view>
+    </view>
+
+    <view wx:if="{{categories.length === 0}}" class="empty-state" style="padding: 60rpx 0;">
+      <text class="text-sm text-secondary">暂无分类，点击"新增"添加</text>
+    </view>
+
+    <view wx:for="{{categories}}" wx:key="name" class="cat-item">
+      <view class="flex-between">
+        <view class="flex-row">
+          <view class="cat-color-dot" style="background: {{item.color}};"></view>
+          <view>
+            <text class="cat-name">{{item.name}}</text>
+            <text wx:if="{{item.quota > 0}}" class="cat-quota text-sm text-secondary ml-8">
+              配额 ¥{{item.displayQuota}}
+            </text>
+            <text wx:else class="cat-quota text-sm text-light ml-8">未设配额</text>
+          </view>
+        </view>
+        <view class="flex-row">
+          <view class="action-icon-btn" data-index="{{index}}" bindtap="openEditModal">
+            <text class="text-primary text-sm">编辑</text>
+          </view>
+          <view class="action-icon-btn ml-16" data-index="{{index}}" bindtap="openDeleteConfirm">
+            <text class="text-danger text-sm">删除</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ========== 说明 ========== -->
+  <view class="info-tip">
+    <text class="text-xs text-light">
+      💡 为每个支出分类设置月度配额，记账时会实时扣减该分类的剩余额度。
+      不设配额则仅记录不限制。
+    </text>
+  </view>
+
+  <!-- ========== 编辑/新增弹窗 ========== -->
+  <view wx:if="{{showEditModal}}" class="modal-mask" bindtap="closeEditModal">
+    <view class="modal-content" catchtap="preventBubble">
+      <view class="modal-title">{{editing ? '编辑分类' : '新增分类'}}</view>
+
+      <!-- 分类名称 -->
+      <view class="form-group">
+        <text class="form-label">分类名称<text class="required">*</text></text>
+        <input class="form-input"
+               placeholder="例如：餐饮、交通、购物"
+               value="{{editName}}"
+               bindinput="onNameInput"
+               maxlength="10" />
+      </view>
+
+      <!-- 月度配额 -->
+      <view class="form-group">
+        <text class="form-label">月度配额（元）</text>
+        <input class="form-input"
+               type="digit"
+               placeholder="不填则不限配额"
+               value="{{editQuota}}"
+               bindinput="onQuotaInput" />
+      </view>
+
+      <!-- 颜色选择 -->
+      <view class="form-group">
+        <text class="form-label">标签颜色</text>
+        <view class="color-picker">
+          <view wx:for="{{colorPresets}}" wx:key="*this"
+                class="color-option {{editColor === item ? 'selected' : ''}}"
+                style="background: {{item}};"
+                data-color="{{item}}"
+                bindtap="selectColor">
+            <text wx:if="{{editColor === item}}" class="color-check">✓</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 按钮 -->
+      <view class="modal-footer">
+        <button class="btn-outline flex-1" bindtap="closeEditModal">取消</button>
+        <button class="btn-primary flex-1" bindtap="saveCategory">保存</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- ========== 删除确认弹窗 ========== -->
+  <view wx:if="{{showDeleteConfirm}}" class="modal-mask" bindtap="cancelDelete">
+    <view class="modal-content" catchtap="preventBubble">
+      <view class="modal-title">确认删除</view>
+      <view class="modal-body">确定要删除「{{deleteName}}」分类吗？该分类下的历史记录不受影响。</view>
+      <view class="modal-footer">
+        <button class="btn-outline flex-1" bindtap="cancelDelete">取消</button>
+        <button class="btn-danger flex-1" bindtap="confirmDelete">删除</button>
+      </view>
+    </view>
+  </view>
+
+</view>

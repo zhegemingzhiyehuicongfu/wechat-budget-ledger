@@ -1,0 +1,119 @@
+<!--
+  记账页面 — 录入收支记录
+-->
+<view class="container">
+
+  <!-- ========== 类型切换 ========== -->
+  <view class="type-switch card">
+    <view class="type-tab {{type === 'expense' ? 'active expense' : ''}}"
+          data-type="expense" bindtap="switchType">
+      <text>📤 支出</text>
+    </view>
+    <view class="type-tab {{type === 'income' ? 'active income' : ''}}"
+          data-type="income" bindtap="switchType">
+      <text>📥 收入</text>
+    </view>
+  </view>
+
+  <!-- ========== 金额输入 ========== -->
+  <view class="card amount-card">
+    <view class="amount-label">
+      <text>{{type === 'expense' ? '支出金额' : '收入金额'}}</text>
+      <text class="required">*</text>
+    </view>
+    <view class="amount-input-row">
+      <text class="currency">¥</text>
+      <input class="amount-input"
+             type="digit"
+             placeholder="0.00"
+             value="{{amount}}"
+             bindinput="onAmountInput"
+             maxlength="10"
+             adjust-position="{{true}}" />
+    </view>
+    <!-- 快捷金额按钮 -->
+    <view class="quick-amounts flex-row">
+      <view class="quick-btn" data-value="10" bindtap="quickAmount">10</view>
+      <view class="quick-btn" data-value="50" bindtap="quickAmount">50</view>
+      <view class="quick-btn" data-value="100" bindtap="quickAmount">100</view>
+      <view class="quick-btn" data-value="200" bindtap="quickAmount">200</view>
+      <view class="quick-btn" data-value="500" bindtap="quickAmount">500</view>
+    </view>
+  </view>
+
+  <!-- ========== 消费分类（仅支出时显示） ========== -->
+  <view wx:if="{{type === 'expense'}}" class="card" bindtap="openCategoryPicker">
+    <view class="form-row flex-between">
+      <text class="form-label">消费分类<text class="required">*</text></text>
+      <view class="flex-row">
+        <text class="form-value {{category ? '' : 'placeholder'}}">
+          {{category || '请选择分类'}}
+        </text>
+        <text class="arrow">›</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ========== 日期选择 ========== -->
+  <view class="card">
+    <view class="form-row flex-between">
+      <text class="form-label">日期</text>
+      <picker mode="date" value="{{recordDate}}" bindchange="onDateChange">
+        <view class="flex-row">
+          <text class="form-value">{{recordDate}}</text>
+          <text class="arrow">›</text>
+        </view>
+      </picker>
+    </view>
+  </view>
+
+  <!-- ========== 备注输入 ========== -->
+  <view class="card">
+    <text class="form-label">备注</text>
+    <textarea class="form-textarea"
+              placeholder="添加备注（选填）"
+              value="{{note}}"
+              bindinput="onNoteInput"
+              maxlength="100"
+              auto-height />
+  </view>
+
+  <!-- ========== 今日消费提示 ========== -->
+  <view wx:if="{{type === 'expense' && dailyLimit > 0}}" class="today-hint card">
+    <text class="text-sm text-secondary">
+      今日已消费 <text class="{{todayExpense > dailyLimit ? 'text-danger' : ''}} text-bold">{{displayTodayExpense}}</text> 元
+      / 建议上限 <text class="text-bold">{{displayDailyLimit}}</text> 元
+    </text>
+  </view>
+
+  <!-- ========== 提交按钮 ========== -->
+  <view class="submit-section">
+    <button class="btn-primary" bindtap="submitRecord" disabled="{{submitting}}">
+      {{submitting ? '保存中...' : '✓ 确认记账'}}
+    </button>
+  </view>
+
+  <!-- ========== 分类选择弹窗 ========== -->
+  <view wx:if="{{showCategoryPicker}}" class="modal-mask" bindtap="closeCategoryPicker">
+    <view class="modal-content category-picker" catchtap="preventBubble">
+      <view class="modal-title">选择消费分类</view>
+      <scroll-view class="category-list" scroll-y>
+        <view wx:for="{{categories}}" wx:key="name"
+              class="category-option {{categoryIndex === index ? 'selected' : ''}}"
+              data-index="{{index}}"
+              bindtap="selectCategory">
+          <view class="cat-option-dot" style="background: {{item.color || '#0D9488'}};"></view>
+          <text class="cat-option-name">{{item.name}}</text>
+          <text wx:if="{{item.quota > 0}}" class="cat-option-quota text-xs text-secondary">
+            配额 {{item.quota}}
+          </text>
+          <text wx:if="{{categoryIndex === index}}" class="cat-option-check">✓</text>
+        </view>
+      </scroll-view>
+      <view class="modal-footer">
+        <button class="btn-outline flex-1" bindtap="closeCategoryPicker">取消</button>
+      </view>
+    </view>
+  </view>
+
+</view>

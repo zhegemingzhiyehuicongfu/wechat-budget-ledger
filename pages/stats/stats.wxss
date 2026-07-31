@@ -1,0 +1,173 @@
+/**
+ * 统计页面样式
+ */
+
+/* ========== 月份切换 ========== */
+.month-bar {
+  padding: 24rpx 32rpx;
+}
+
+.month-arrow {
+  font-size: 48rpx;
+  color: var(--color-primary);
+  padding: 0 24rpx;
+  font-weight: 300;
+}
+
+.month-arrow.disabled {
+  color: var(--color-text-light);
+}
+
+.month-text {
+  font-size: 32rpx;
+  font-weight: 600;
+}
+
+/* ========== 收支汇总 ========== */
+.stats-summary {
+  padding: 32rpx;
+}
+
+.summary-grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.summary-cell {
+  width: 50%;
+  padding: 16rpx 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cell-label {
+  font-size: 24rpx;
+  color: var(--color-text-secondary);
+  margin-bottom: 4rpx;
+}
+
+.cell-value {
+  display: flex;
+  justify-content: flex-end;
+  padding-right: 24rpx;
+}
+
+.cell-value text {
+  font-size: 40rpx;
+  font-weight: 700;
+}
+
+/* 预算使用进度条 */
+.budget-usage {
+  border-top: 2rpx solid var(--color-divider);
+  padding-top: 24rpx;
+}
+
+.usage-bar-wrap {
+  width: 100%;
+  height: 16rpx;
+  background: var(--color-bg);
+  border-radius: 8rpx;
+  overflow: hidden;
+}
+
+.usage-bar {
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: 8rpx;
+  transition: width 0.5s ease;
+}
+
+.usage-bar.bar-danger {
+  background: var(--color-danger);
+}
+
+/* ========== 分类占比 ========== */
+.category-stat-row {
+  margin-bottom: 28rpx;
+}
+
+.category-stat-row:last-child {
+  margin-bottom: 0;
+}
+
+.stat-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  margin-right: 12rpx;
+  align-self: center;
+}
+
+.stat-amount {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 200rpx;
+  flex-shrink: 0;
+}
+
+.stat-bar-wrap {
+  width: 100%;
+  height: 14rpx;
+  background: var(--color-bg);
+  border-radius: 7rpx;
+  overflow: hidden;
+}
+
+.stat-bar {
+  height: 100%;
+  border-radius: 7rpx;
+  transition: width 0.5s ease;
+}
+
+/* ========== 每日消费趋势 ========== */
+.daily-chart {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.chart-inner {
+  display: flex;
+  flex-direction: row;
+  height: 240rpx;
+  align-items: flex-end;
+  padding: 8rpx 0;
+  min-width: 100%;
+}
+
+.daily-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-right: 8rpx;
+  flex-shrink: 0;
+  width: 40rpx;
+}
+
+.bar-col-fill {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.bar-fill {
+  width: 24rpx;
+  min-height: 4rpx;
+  border-radius: 4rpx 4rpx 0 0;
+  transition: height 0.3s ease;
+}
+
+.bar-col-label {
+  margin-top: 8rpx;
+  text-align: center;
+}
+
+/* ========== 超支建议 ========== */
+.compression-card {
+  background: #FEF2F2;
+  border: 2rpx solid #FECACA;
+  border-radius: var(--radius-md);
+  padding: 28rpx;
+}

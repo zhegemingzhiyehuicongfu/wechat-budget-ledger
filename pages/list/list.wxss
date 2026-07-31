@@ -1,0 +1,131 @@
+/**
+ * 账单列表页样式
+ */
+
+/* ========== 月份切换栏 ========== */
+.month-bar {
+  padding: 24rpx 32rpx;
+}
+
+.month-arrow {
+  font-size: 48rpx;
+  color: var(--color-primary);
+  padding: 0 24rpx;
+  font-weight: 300;
+}
+
+.month-arrow.disabled {
+  color: var(--color-text-light);
+}
+
+.month-text {
+  font-size: 32rpx;
+  font-weight: 600;
+}
+
+/* ========== 月度汇总栏 ========== */
+.summary-bar {
+  padding: 24rpx 16rpx;
+  display: flex;
+  flex-direction: row;
+}
+
+.summary-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.summary-label {
+  font-size: 22rpx;
+  color: var(--color-text-light);
+  margin-bottom: 4rpx;
+  text-align: center;
+}
+
+.summary-value {
+  display: flex;
+  justify-content: flex-end;
+  padding-right: 12rpx;
+}
+
+.summary-value text {
+  font-size: 32rpx;
+  font-weight: 600;
+}
+
+.summary-divider {
+  width: 2rpx;
+  background: var(--color-border);
+  align-self: stretch;
+}
+
+/* ========== 账单卡片 ========== */
+.record-card {
+  padding: 24rpx 32rpx;
+  margin-bottom: 12rpx;
+}
+
+.record-main {
+  width: 100%;
+}
+
+.record-left {
+  flex: 1;
+  overflow: hidden;
+}
+
+.record-type-icon {
+  font-size: 32rpx;
+}
+
+.record-category {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.record-note {
+  display: inline;
+}
+
+.record-date {
+  margin-left: 48rpx;
+}
+
+.record-right {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-left: 16rpx;
+}
+
+.amount-wrap {
+  width: 170rpx;
+  display: flex;
+  justify-content: flex-end;
+  margin-right: 16rpx;
+}
+
+.record-amount {
+  font-size: 32rpx;
+  font-weight: 600;
+}
+
+.delete-btn {
+  margin-left: 16rpx;
+  padding: 8rpx;
+  font-size: 28rpx;
+  opacity: 0.5;
+}
+
+.delete-btn:active {
+  opacity: 1;
+}
+
+/* ========== 加载更多 ========== */
+.load-more {
+  text-align: center;
+  padding: 32rpx 0 80rpx;
+}

@@ -1,0 +1,92 @@
+<!--
+  账单列表页 — 按时间倒序展示所有收支记录
+-->
+<view class="container">
+
+  <!-- ========== 月份切换栏 ========== -->
+  <view class="month-bar card flex-between">
+    <view class="month-arrow" bindtap="prevMonth">‹</view>
+    <text class="month-text">{{month}}</text>
+    <view class="month-arrow {{month === currentMonth ? 'disabled' : ''}}"
+          bindtap="nextMonth">›</view>
+  </view>
+
+  <!-- ========== 月度汇总 ========== -->
+  <view class="summary-bar card flex-row">
+    <view class="summary-item">
+      <text class="summary-label">收入</text>
+      <view class="summary-value"><text class="amount income">{{displayIncome}}</text></view>
+    </view>
+    <view class="summary-divider"></view>
+    <view class="summary-item">
+      <text class="summary-label">支出</text>
+      <view class="summary-value"><text class="amount expense">{{displayExpense}}</text></view>
+    </view>
+    <view class="summary-divider"></view>
+    <view class="summary-item">
+      <text class="summary-label">结余</text>
+      <view class="summary-value"><text class="amount {{balanceClass}}">{{displayBalance}}</text></view>
+    </view>
+  </view>
+
+  <!-- ========== 账单列表 ========== -->
+  <view wx:if="{{isFirstLoad && loading}}" class="loading-container">
+    <text class="text-secondary">加载中...</text>
+  </view>
+
+  <view wx:elif="{{records.length === 0}}" class="empty-state">
+    <text class="empty-icon">📭</text>
+    <text>本月暂无账单记录</text>
+    <text class="text-xs text-light mt-8">点击底部「记账」开始记录</text>
+  </view>
+
+  <view wx:else>
+    <view wx:for="{{records}}" wx:key="_id" class="record-card card">
+      <view class="record-main flex-between">
+        <view class="record-left">
+          <view class="flex-row">
+            <text class="record-type-icon">{{item.type === 'income' ? '📥' : '📤'}}</text>
+            <view class="ml-16">
+              <text class="record-category">{{item.category || (item.type === 'income' ? '收入' : '其他')}}</text>
+              <text wx:if="{{item.note}}" class="record-note text-sm text-secondary ml-8">{{item.note}}</text>
+            </view>
+          </view>
+          <text class="record-date text-xs text-light mt-8">{{item.displayDate}}</text>
+        </view>
+        <view class="record-right">
+          <view class="amount-wrap">
+            <text class="record-amount amount {{item.type === 'income' ? 'income' : 'expense'}}">
+              {{item.type === 'income' ? '+' : '-'}}{{item.displayAmount}}
+            </text>
+          </view>
+          <view class="delete-btn" data-id="{{item._id}}" bindtap="onDeleteTap">
+            <text>🗑</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 加载更多 -->
+    <view wx:if="{{hasMore}}" class="load-more">
+      <text wx:if="{{loading}}" class="text-sm text-light">加载中...</text>
+      <text wx:else class="text-sm text-light">上拉加载更多</text>
+    </view>
+
+    <view wx:else class="load-more">
+      <text class="text-sm text-light">— 已加载全部记录 —</text>
+    </view>
+  </view>
+
+  <!-- ========== 删除确认弹窗 ========== -->
+  <view wx:if="{{showDeleteConfirm}}" class="modal-mask" bindtap="cancelDelete">
+    <view class="modal-content" catchtap="preventBubble">
+      <view class="modal-title">确认删除</view>
+      <view class="modal-body">删除后将无法恢复，确定删除这条记录吗？</view>
+      <view class="modal-footer">
+        <button class="btn-outline flex-1" bindtap="cancelDelete">取消</button>
+        <button class="btn-danger flex-1" bindtap="confirmDelete">删除</button>
+      </view>
+    </view>
+  </view>
+
+</view>
