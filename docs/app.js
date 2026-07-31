@@ -443,10 +443,14 @@
       // 保存预算
       document.getElementById('btn-save-budget')?.addEventListener('click', () => this.saveBudget());
       // 数据清零
-      document.getElementById('btn-reset-data')?.addEventListener('click', () => this.showResetConfirm());
-      document.getElementById('btn-reset-cancel')?.addEventListener('click', () => this.closeResetModal());
-      document.getElementById('btn-reset-ok')?.addEventListener('click', () => this.confirmReset());
-      document.getElementById('modal-reset')?.addEventListener('click', e => {
+      const btnReset = document.getElementById('btn-reset-data');
+      if (btnReset) btnReset.addEventListener('click', () => this.showResetConfirm());
+      const btnResetCancel = document.getElementById('btn-reset-cancel');
+      if (btnResetCancel) btnResetCancel.addEventListener('click', () => this.closeResetModal());
+      const btnResetOk = document.getElementById('btn-reset-ok');
+      if (btnResetOk) btnResetOk.addEventListener('click', () => this.confirmReset());
+      const modalReset = document.getElementById('modal-reset');
+      if (modalReset) modalReset.addEventListener('click', e => {
         if (e.target === e.currentTarget) this.closeResetModal();
       });
       // 分类管理

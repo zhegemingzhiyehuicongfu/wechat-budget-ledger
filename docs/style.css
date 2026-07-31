@@ -452,14 +452,18 @@ input, textarea, button { font-family: inherit; font-size: 16px; } /* 16px 防 i
 /* ======================== 设置页公告 ======================== */
 .info-tip { text-align: center; padding: 16px 0 8px; }
 
-/* 数据清零按钮 */
-.reset-section { padding: 0 0 20px; }
+/* 数据清零按钮 — 与 btn-primary 相同尺寸 */
+.reset-section { padding: 0 0 16px; }
 .btn-reset-all {
-  width: 100%; background: transparent; color: #DC2626;
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; padding: 12px 24px;
+  font-size: 15px; font-weight: 500;
+  color: #DC2626; background: #FEF2F2;
   border: 1.5px solid #FECACA; border-radius: var(--radius-md);
-  padding: 14px; font-size: 14px; text-align: center; cursor: pointer;
+  cursor: pointer; transition: all 0.15s;
+  -webkit-appearance: none; appearance: none;
 }
-.btn-reset-all:active { background: #FEF2F2; border-color: #F87171; }
+.btn-reset-all:active { background: #FEE2E2; border-color: #F87171; }
 
 /* ======================== 响应式微调 ======================== */
 @media (min-width: 480px) {

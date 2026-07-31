@@ -168,25 +168,27 @@
   padding: 24rpx 0 16rpx;
 }
 
-/* ========== 数据清零按钮 ========== */
+/* ========== 数据清零按钮 — 与 btn-primary 同尺寸 ========== */
 .reset-section {
   padding: 0 0 32rpx;
 }
 
 .btn-reset {
   width: 100%;
-  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #FEF2F2;
   color: #DC2626;
-  border: 2rpx solid #FECACA;
+  border: none;
   border-radius: var(--radius-md);
-  padding: 24rpx;
-  font-size: 28rpx;
-  text-align: center;
+  padding: 24rpx 48rpx;
+  font-size: 32rpx;
+  font-weight: 500;
 }
 
 .btn-reset:active {
-  background: #FEF2F2;
-  border-color: #F87171;
+  background: #FEE2E2;
 }
 
 /* 清零确认弹窗 */
