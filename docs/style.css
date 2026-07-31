@@ -453,8 +453,7 @@ input, textarea, button { font-family: inherit; font-size: 16px; } /* 16px 防 i
 .info-tip { text-align: center; padding: 16px 0 8px; }
 
 /* 数据清零按钮 */
-.reset-section { padding: 0 0 60px; }
-.reset-divider { height: 1px; background: var(--color-border); margin-bottom: 20px; }
+.reset-section { padding: 0 0 20px; }
 .btn-reset-all {
   width: 100%; background: transparent; color: #DC2626;
   border: 1.5px solid #FECACA; border-radius: var(--radius-md);

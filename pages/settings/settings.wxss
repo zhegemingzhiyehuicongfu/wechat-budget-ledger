@@ -159,7 +159,7 @@
 
 /* ========== 保存按钮区 ========== */
 .save-section {
-  padding: 32rpx 0;
+  padding: 32rpx 0 8rpx;
 }
 
 /* ========== 提示文字 ========== */
@@ -170,13 +170,7 @@
 
 /* ========== 数据清零按钮 ========== */
 .reset-section {
-  padding: 0 0 80rpx;
-}
-
-.reset-divider {
-  height: 1rpx;
-  background: var(--color-border);
-  margin-bottom: 32rpx;
+  padding: 0 0 32rpx;
 }
 
 .btn-reset {

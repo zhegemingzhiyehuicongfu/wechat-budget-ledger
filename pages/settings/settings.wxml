@@ -135,19 +135,18 @@
       </button>
     </view>
 
+    <!-- ========== 数据清零按钮 ========== -->
+    <view class="reset-section">
+      <button class="btn-reset" bindtap="showResetConfirm">
+        🗑 全部数据清零，重新开始
+      </button>
+    </view>
+
     <!-- ========== 说明提示 ========== -->
     <view class="info-tip">
       <text class="text-xs text-light">
         💡 提示：储蓄仅做账面台账记录，不涉及真实资金划转，用于帮您规划消费。
       </text>
-    </view>
-
-    <!-- ========== 数据清零按钮 ========== -->
-    <view class="reset-section">
-      <view class="reset-divider"></view>
-      <button class="btn-reset" bindtap="showResetConfirm">
-        🗑 全部数据清零，重新开始
-      </button>
     </view>
 
   </view>
