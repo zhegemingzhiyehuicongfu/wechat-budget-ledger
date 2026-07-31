@@ -110,6 +110,9 @@ input, textarea, button { font-family: inherit; font-size: 16px; } /* 16px 防 i
   display: inline-flex; align-items: center; justify-content: center;
   border: none; border-radius: var(--radius-md); padding: 12px 24px;
   font-size: 15px; font-weight: 500; cursor: pointer; transition: opacity 0.15s;
+  -webkit-user-select: auto; user-select: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 .btn:active { opacity: 0.85; }
 .btn-primary { background: var(--color-primary); color: #fff; width: 100%; }
@@ -453,7 +456,10 @@ input, textarea, button { font-family: inherit; font-size: 16px; } /* 16px 防 i
 .info-tip { text-align: center; padding: 16px 0 8px; }
 
 /* 数据清零按钮 — 与 btn-primary 相同尺寸 */
-.reset-section { padding: 0 0 16px; }
+.reset-section {
+  padding: 0 0 16px;
+  position: relative; z-index: 1;
+}
 .btn-reset-all {
   display: flex; align-items: center; justify-content: center;
   width: 100%; padding: 12px 24px;
@@ -462,6 +468,9 @@ input, textarea, button { font-family: inherit; font-size: 16px; } /* 16px 防 i
   border: 1.5px solid #FECACA; border-radius: var(--radius-md);
   cursor: pointer; transition: all 0.15s;
   -webkit-appearance: none; appearance: none;
+  -webkit-user-select: auto; user-select: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 .btn-reset-all:active { background: #FEE2E2; border-color: #F87171; }
 
