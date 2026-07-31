@@ -535,6 +535,14 @@
       document.getElementById('idx-daily-limit').textContent = fmtMoney(s.dailyLimit);
       document.getElementById('idx-today-expense').textContent = fmtMoney(s.todayExpense);
 
+      // 三大统计卡片
+      const incomeKey = LS_PREFIX + 'income_budget_' + s.month;
+      const periodIncome = parseFloat(localStorage.getItem(incomeKey) || '0');
+      const totalSavings = Storage.getTotalSavings();
+      document.getElementById('idx-period-income').textContent = fmtMoney(periodIncome);
+      document.getElementById('idx-period-expense').textContent = fmtMoney(s.totalExpense);
+      document.getElementById('idx-total-savings').textContent = fmtMoney(totalSavings);
+
       // 进度环
       const pct = Math.min(100, s.expensePercent);
       document.getElementById('idx-ring-pct').textContent = pct + '%';
@@ -1353,6 +1361,13 @@
 
       // 保存
       Storage.saveBudget(config);
+
+      // 归入消费预算时，累加月度预算收入计数器
+      if (target === 'budget') {
+        const incomeKey = LS_PREFIX + 'income_budget_' + month;
+        const current = parseFloat(localStorage.getItem(incomeKey) || '0');
+        localStorage.setItem(incomeKey, (current + amount).toFixed(2));
+      }
 
       // 关闭弹窗
       document.getElementById('modal-income').classList.remove('active');

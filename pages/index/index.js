@@ -25,6 +25,11 @@ Page({
     // 分类消耗（简略展示，最多5条）
     categoryList: [],
 
+    // 三大统计卡片
+    periodIncome: 0,            // 周期总收入（归入消费预算的收入）
+    periodExpense: 0,           // 周期总消费
+    totalSavings: 0,            // 累计储蓄总额
+
     // 预警
     showWarning: false,
     warningText: '',
@@ -48,7 +53,10 @@ Page({
     displayAbsRemaining: '0.00',
     displayCompression: '0.00',
     displayDailyAffordable: '0.00',
-    displayRemainingDays: '0'
+    displayRemainingDays: '0',
+    displayPeriodIncome: '0.00',
+    displayPeriodExpense: '0.00',
+    displayTotalSavings: '0.00'
   },
 
   onLoad() {
@@ -119,6 +127,15 @@ Page({
         ? statsData.dailyStats.find(d => d.date === today)
         : null;
       const todayExpense = todayStat ? todayStat.expense : 0;
+
+      // ===== 三大统计卡片数据 =====
+      // 周期总收入：归入消费预算的收入（从本地计数器读取）
+      const incomeKey = 'income_budget_' + month;
+      const periodIncome = wx.getStorageSync(incomeKey) || 0;
+      // 周期总消费：所有支出汇总
+      const periodExpense = totalExpense;
+      // 累计储蓄：云端返回的累计储蓄总额
+      const totalSavings = statsData ? (statsData.totalSavings || 0) : 0;
 
       // ===== 分类消耗 =====
       const categories = budgetConfig.categories || [];
@@ -195,7 +212,14 @@ Page({
         displayAbsRemaining: Math.abs(remainingBudget).toFixed(2),
         displayCompression: dailyCompression.toFixed(2),
         displayDailyAffordable: dailyAffordable.toFixed(2),
-        displayRemainingDays: String(dailyInfo.remainingDays)
+        displayRemainingDays: String(dailyInfo.remainingDays),
+        // 三大统计卡片
+        periodIncome,
+        periodExpense,
+        totalSavings,
+        displayPeriodIncome: periodIncome.toFixed(2),
+        displayPeriodExpense: periodExpense.toFixed(2),
+        displayTotalSavings: totalSavings.toFixed(2)
       });
 
       util.hideLoading();

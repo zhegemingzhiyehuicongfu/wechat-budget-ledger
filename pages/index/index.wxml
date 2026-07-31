@@ -67,6 +67,25 @@
       </view>
     </view>
 
+    <!-- ===== 三大统计卡片 ===== -->
+    <view class="stats-row">
+      <view class="stat-card stat-income">
+        <text class="stat-card-icon">💳</text>
+        <text class="stat-card-value amount income">{{displayPeriodIncome}}</text>
+        <text class="stat-card-label">周期总收入</text>
+      </view>
+      <view class="stat-card stat-expense">
+        <text class="stat-card-icon">🛒</text>
+        <text class="stat-card-value amount expense">{{displayPeriodExpense}}</text>
+        <text class="stat-card-label">周期总消费</text>
+      </view>
+      <view class="stat-card stat-savings">
+        <text class="stat-card-icon">🏦</text>
+        <text class="stat-card-value amount saving">{{displayTotalSavings}}</text>
+        <text class="stat-card-label">累计储蓄总额</text>
+      </view>
+    </view>
+
     <!-- ===== 每日建议卡片 ===== -->
     <view class="card daily-card">
       <view class="card-title">

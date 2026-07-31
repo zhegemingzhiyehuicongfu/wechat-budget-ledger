@@ -160,6 +160,21 @@ input, textarea, button { font-family: inherit; font-size: 16px; } /* 16px 防 i
 .tab-icon { font-size: 22px; margin-bottom: 2px; }
 
 /* ======================== 概览页 ======================== */
+
+/* 三大统计卡片 */
+.stats-row { display: flex; gap: 8px; margin-bottom: 12px; }
+.stat-card {
+  flex: 1; background: var(--color-card); border-radius: var(--radius-md);
+  padding: 16px 8px; box-shadow: var(--shadow-card);
+  text-align: center; display: flex; flex-direction: column; align-items: center;
+}
+.stat-card-icon { font-size: 24px; margin-bottom: 4px; }
+.stat-card-value { font-size: 18px; font-weight: 700; margin-bottom: 2px; }
+.stat-card-label { font-size: 10px; color: var(--color-text-light); }
+.stat-income { border-top: 3px solid var(--color-success); }
+.stat-expense { border-top: 3px solid var(--color-danger); }
+.stat-savings { border-top: 3px solid var(--color-primary); }
+
 .overview-card {
   background: linear-gradient(135deg, #0D9488 0%, #0F766E 100%);
   color: #fff; border-radius: var(--radius-lg); padding: 24px;

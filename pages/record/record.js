@@ -416,6 +416,13 @@ Page({
       // 保存到云端 + 本地
       await cloud.saveBudget(config);
 
+      // 归入消费预算时，累加月度预算收入计数器（用于首页统计卡片）
+      if (target === 'budget') {
+        const incomeKey = 'income_budget_' + this.data.month;
+        const current = wx.getStorageSync(incomeKey) || 0;
+        wx.setStorageSync(incomeKey, Math.round((current + incomeAmount) * 100) / 100);
+      }
+
       this.setData({ showIncomeModal: false, amount: '', note: '', budgetConfig: config });
       this.loadBudgetAndTodayData();
 
