@@ -93,6 +93,36 @@
     </button>
   </view>
 
+  <!-- ========== 收入分流弹窗 ========== -->
+  <view wx:if="{{showIncomeModal}}" class="modal-mask" bindtap="closeIncomeModal">
+    <view class="modal-content income-modal" catchtap="preventBubble">
+      <view class="modal-title">💰 收入分配</view>
+      <view class="income-modal-body">
+        <text class="income-modal-amount">+ ¥{{incomeAmount}}</text>
+        <text class="text-sm text-secondary">这笔收入归入哪里？</text>
+      </view>
+      <view class="income-options">
+        <view class="income-option income-opt-budget" bindtap="allocateToBudget">
+          <text class="income-opt-icon">💳</text>
+          <view class="income-opt-text">
+            <text class="income-opt-title">归入周期可消费总额</text>
+            <text class="income-opt-desc">系统自动重算每日建议花销</text>
+          </view>
+        </view>
+        <view class="income-option income-opt-savings" bindtap="allocateToSavings">
+          <text class="income-opt-icon">🏦</text>
+          <view class="income-opt-text">
+            <text class="income-opt-title">归入周期计划储蓄</text>
+            <text class="income-opt-desc">不计入消费预算，直接累加储蓄总额</text>
+          </view>
+        </view>
+      </view>
+      <view class="modal-footer mt-24">
+        <button class="btn-outline flex-1" bindtap="closeIncomeModal">稍后再说</button>
+      </view>
+    </view>
+  </view>
+
   <!-- ========== 分类选择弹窗 ========== -->
   <view wx:if="{{showCategoryPicker}}" class="modal-mask" bindtap="closeCategoryPicker">
     <view class="modal-content category-picker" catchtap="preventBubble">

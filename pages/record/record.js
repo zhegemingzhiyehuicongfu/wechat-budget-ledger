@@ -25,6 +25,8 @@ Page({
     submitting: false,
     showCategoryPicker: false,
     showDatePicker: false,
+    showIncomeModal: false,      // 收入分流弹窗
+    incomeAmount: 0,              // 待分配的收入金额（暂存）
     todayExpense: 0,         // 今日已消费金额
     dailyLimit: 0,           // 今日建议上限
     displayTodayExpense: '0.00',
@@ -232,7 +234,18 @@ Page({
       });
 
       if (res.code === 0) {
-        // ===== 记账成功后的超支检查 =====
+        // ===== 收入记账成功后弹窗选择资金归处 =====
+        if (type === 'income') {
+          this.setData({
+            showIncomeModal: true,
+            incomeAmount: amountVal,
+            submitting: false
+          });
+          util.hideLoading();
+          return;
+        }
+
+        // ===== 支出记账成功后的超支检查 =====
         await this.checkOverspendAfterRecord(type, amountVal);
 
         util.showToast('记账成功 ✓', 'success');
@@ -336,5 +349,83 @@ Page({
    */
   preventBubble() {
     // 空函数，仅用于 catchtap 阻止冒泡
+  },
+
+  // ==================== 收入分流弹窗 ====================
+
+  /** 关闭收入分流弹窗（用户取消） */
+  closeIncomeModal() {
+    const amount = this.data.amount;
+    const note = this.data.note;
+    this.setData({ showIncomeModal: false, amount: '', note: '' });
+    this.loadBudgetAndTodayData();
+    util.showToast('记账成功 ✓', 'success');
+  },
+
+  /**
+   * 收入归入消费预算 — 增加可消费总额，重算每日花销
+   */
+  async allocateToBudget() {
+    await this._applyIncomeAllocation('budget');
+  },
+
+  /**
+   * 收入归入计划储蓄 — 累加储蓄总额，不动消费预算
+   */
+  async allocateToSavings() {
+    await this._applyIncomeAllocation('savings');
+  },
+
+  /**
+   * 执行收入分配逻辑
+   * @param {'budget'|'savings'} target
+   */
+  async _applyIncomeAllocation(target) {
+    const { incomeAmount, budgetConfig } = this.data;
+    if (!budgetConfig) {
+      // 无预算配置时，仅关闭弹窗
+      this.setData({ showIncomeModal: false, amount: '', note: '' });
+      this.loadBudgetAndTodayData();
+      util.showToast('记账成功 ✓', 'success');
+      return;
+    }
+
+    util.showLoading('更新预算...');
+
+    try {
+      const config = JSON.parse(JSON.stringify(budgetConfig)); // 深拷贝
+      const oldTotal = config.totalBudget || 0;
+      const oldSaving = config.plannedSaving || 0;
+
+      // 总额度始终增加（收入增加了总资金池）
+      config.totalBudget = Math.round((oldTotal + incomeAmount) * 100) / 100;
+
+      if (target === 'savings') {
+        // 归入储蓄：计划储蓄同步增长
+        config.plannedSaving = Math.round((oldSaving + incomeAmount) * 100) / 100;
+      }
+      // 归入消费预算：plannedSaving 不变，availableBudget 自动增大
+
+      // 重算可消费总额
+      config.availableBudget = Math.max(0, (config.totalBudget || 0) - (config.plannedSaving || 0));
+
+      // 重算每日建议上限
+      const cycleDays = config.cycleDays || 30;
+      config.dailyLimit = Math.round((config.availableBudget / Math.max(1, cycleDays)) * 100) / 100;
+
+      // 保存到云端 + 本地
+      await cloud.saveBudget(config);
+
+      this.setData({ showIncomeModal: false, amount: '', note: '', budgetConfig: config });
+      this.loadBudgetAndTodayData();
+
+      const label = target === 'budget' ? '已归入消费预算 ✓' : '已归入计划储蓄 ✓';
+      util.showToast(label, 'success');
+    } catch (err) {
+      console.error('收入分配失败:', err);
+      util.showToast('分配失败，请重试');
+    }
+
+    util.hideLoading();
   }
 });

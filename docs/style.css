@@ -409,6 +409,35 @@ input, textarea, button { font-family: inherit; font-size: 16px; } /* 16px 防 i
 .color-dot-sel { border-color: var(--color-text); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-text); }
 #cat-color-picker { padding: 8px 0; }
 
+/* ======================== 收入分流弹窗 ======================== */
+.income-modal-amount {
+  display: block; text-align: center;
+  font-size: 28px; font-weight: 700;
+  color: var(--color-success);
+  margin: 8px 0 4px;
+}
+.income-opt-list { display: flex; flex-direction: column; gap: 10px; }
+.income-opt-card {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 18px; border-radius: var(--radius-md);
+  border: 1.5px solid var(--color-border);
+  cursor: pointer; transition: all 0.15s;
+}
+.income-opt-card:active { transform: scale(0.98); }
+.income-opt-budget {
+  background: linear-gradient(135deg, rgba(13,148,136,0.04) 0%, rgba(13,148,136,0.01) 100%);
+  border-color: rgba(13,148,136,0.25);
+}
+.income-opt-budget:active { background: rgba(13,148,136,0.1); border-color: var(--color-primary); }
+.income-opt-savings {
+  background: linear-gradient(135deg, rgba(245,158,11,0.04) 0%, rgba(245,158,11,0.01) 100%);
+  border-color: rgba(245,158,11,0.25);
+}
+.income-opt-savings:active { background: rgba(245,158,11,0.1); border-color: var(--color-warning); }
+.income-opt-icon { font-size: 28px; flex-shrink: 0; }
+.income-opt-title { font-size: 14px; font-weight: 600; color: var(--color-text); }
+.income-opt-desc { font-size: 11px; color: var(--color-text-light); margin-top: 2px; }
+
 /* ======================== 设置页公告 ======================== */
 .info-tip { text-align: center; padding: 16px 0 40px; }
 

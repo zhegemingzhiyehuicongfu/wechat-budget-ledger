@@ -418,6 +418,32 @@
       </div>
     </div>
 
+    <!-- ==================== 收入分流弹窗 ==================== -->
+    <div class="modal-overlay" id="modal-income" style="align-items:center">
+      <div class="modal-dialog" style="max-width:340px">
+        <div class="modal-title">💰 收入分配</div>
+        <div class="income-modal-amount" id="income-alloc-amount">+ ¥0.00</div>
+        <p class="text-sm text-secondary" style="margin-bottom:20px">这笔收入归入哪里？</p>
+        <div class="income-opt-list">
+          <div class="income-opt-card income-opt-budget" id="btn-alloc-budget">
+            <span class="income-opt-icon">💳</span>
+            <div>
+              <div class="income-opt-title">归入周期可消费总额</div>
+              <div class="income-opt-desc">系统自动重算每日建议花销</div>
+            </div>
+          </div>
+          <div class="income-opt-card income-opt-savings" id="btn-alloc-savings">
+            <span class="income-opt-icon">🏦</span>
+            <div>
+              <div class="income-opt-title">归入周期计划储蓄</div>
+              <div class="income-opt-desc">不计入消费预算，直接累加储蓄总额</div>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-outline btn-block" id="btn-alloc-later" style="margin-top:12px">稍后再说</button>
+      </div>
+    </div>
+
     <!-- ==================== 确认弹窗 ==================== -->
     <div class="modal-overlay" id="modal-confirm" style="align-items:center">
       <div class="modal-dialog">

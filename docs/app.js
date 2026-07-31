@@ -473,6 +473,13 @@
       document.getElementById('modal-confirm')?.addEventListener('click', e => {
         if (e.target === e.currentTarget) this.closeConfirmModal();
       });
+      // 收入分流弹窗
+      document.getElementById('btn-alloc-budget')?.addEventListener('click', () => this.allocateIncome('budget'));
+      document.getElementById('btn-alloc-savings')?.addEventListener('click', () => this.allocateIncome('savings'));
+      document.getElementById('btn-alloc-later')?.addEventListener('click', () => this.closeIncomeModal());
+      document.getElementById('modal-income')?.addEventListener('click', e => {
+        if (e.target === e.currentTarget) this.closeIncomeModal();
+      });
 
       // 全局弹窗关闭按钮
       document.querySelectorAll('.modal-close').forEach(el => {
@@ -657,7 +664,6 @@
       };
 
       Storage.addRecord(record);
-      this.showToast('记账成功 ✓');
 
       // 清空表单
       document.getElementById('input-amount').value = '';
@@ -668,6 +674,15 @@
         this.state.recordCategory = this.state.categories[0].name;
       }
 
+      // 收入记账：弹出分流选择弹窗
+      if (type === 'income') {
+        this.state._pendingIncomeAmount = amountVal;
+        this.state._pendingIncomeMonth = month;
+        this.showIncomeModal(amountVal);
+        return;
+      }
+
+      this.showToast('记账成功 ✓');
       // 检查超支
       this.checkOverspend(type, amountVal, month);
     }
@@ -1282,6 +1297,72 @@
 
     closeConfirmModal() {
       document.getElementById('modal-confirm').classList.remove('active');
+    }
+
+    // ======================== 收入分流弹窗 ========================
+
+    /** 显示收入分流弹窗 */
+    showIncomeModal(amount) {
+      document.getElementById('income-alloc-amount').textContent = '+ ¥' + fmtMoney(amount);
+      document.getElementById('modal-income').classList.add('active');
+    }
+
+    /** 关闭收入分流弹窗 */
+    closeIncomeModal() {
+      document.getElementById('modal-income').classList.remove('active');
+      this.showToast('记账成功 ✓');
+      this.loadState();
+      if (this.state.currentTab === 'index') this.renderIndex();
+    }
+
+    /**
+     * 执行收入分配
+     * @param {'budget'|'savings'} target
+     */
+    allocateIncome(target) {
+      const amount = this.state._pendingIncomeAmount;
+      if (!amount) {
+        this.closeIncomeModal();
+        return;
+      }
+
+      const month = this.state._pendingIncomeMonth || this.state.month;
+      const config = Storage.getBudget(month);
+      if (!config) {
+        // 无预算配置，直接关闭
+        this.closeIncomeModal();
+        return;
+      }
+
+      const oldTotal = config.totalBudget || 0;
+      const oldSaving = config.plannedSaving || 0;
+
+      // 总额度始终增加
+      config.totalBudget = Math.round((oldTotal + amount) * 100) / 100;
+
+      if (target === 'savings') {
+        // 归入储蓄：计划储蓄同步增长
+        config.plannedSaving = Math.round((oldSaving + amount) * 100) / 100;
+      }
+      // 归入消费预算：plannedSaving 不变，availableBudget 自动增大
+
+      // 重算
+      config.availableBudget = Math.max(0, (config.totalBudget || 0) - (config.plannedSaving || 0));
+      const cycleDays = config.cycleDays || 30;
+      config.dailyLimit = Math.round((config.availableBudget / Math.max(1, cycleDays)) * 100) / 100;
+
+      // 保存
+      Storage.saveBudget(config);
+
+      // 关闭弹窗
+      document.getElementById('modal-income').classList.remove('active');
+      this.state._pendingIncomeAmount = 0;
+      this.state._pendingIncomeMonth = '';
+
+      const label = target === 'budget' ? '已归入消费预算 ✓' : '已归入计划储蓄 ✓';
+      this.showToast(label);
+      this.loadState();
+      if (this.state.currentTab === 'index') this.renderIndex();
     }
   }
 

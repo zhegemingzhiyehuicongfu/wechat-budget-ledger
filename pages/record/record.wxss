@@ -176,3 +176,85 @@
   color: var(--color-primary);
   font-weight: 700;
 }
+
+/* ========== 收入分流弹窗 ========== */
+.income-modal {
+  width: 620rpx;
+  padding: 40rpx 36rpx 32rpx;
+}
+
+.income-modal-body {
+  text-align: center;
+  margin-bottom: 32rpx;
+}
+
+.income-modal-amount {
+  display: block;
+  font-size: 48rpx;
+  font-weight: 700;
+  color: var(--color-success);
+  margin-bottom: 8rpx;
+}
+
+.income-options {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.income-option {
+  display: flex;
+  align-items: center;
+  padding: 28rpx 24rpx;
+  border-radius: var(--radius-md);
+  border: 2rpx solid var(--color-border);
+  gap: 20rpx;
+  transition: all 0.2s;
+}
+
+.income-option:active {
+  transform: scale(0.98);
+}
+
+.income-opt-budget {
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.04) 0%, rgba(13, 148, 136, 0.01) 100%);
+  border-color: rgba(13, 148, 136, 0.2);
+}
+
+.income-opt-budget:active {
+  background: rgba(13, 148, 136, 0.1);
+  border-color: var(--color-primary);
+}
+
+.income-opt-savings {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.04) 0%, rgba(245, 158, 11, 0.01) 100%);
+  border-color: rgba(245, 158, 11, 0.2);
+}
+
+.income-opt-savings:active {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: var(--color-warning);
+}
+
+.income-opt-icon {
+  font-size: 44rpx;
+  flex-shrink: 0;
+}
+
+.income-opt-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.income-opt-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--color-text);
+  margin-bottom: 4rpx;
+}
+
+.income-opt-desc {
+  font-size: 22rpx;
+  color: var(--color-text-light);
+}
