@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#0D9488">
+  <title>预算记账本</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+
+    <!-- ==================== 概览页 ==================== -->
+    <div id="page-index" class="page active">
+      <!-- 概览卡片 -->
+      <div class="overview-card" style="margin-top:16px">
+        <div class="overview-header">
+          <span class="overview-month" id="idx-month-label">—</span>
+          <span class="overview-cycle" id="idx-cycle-range">—</span>
+        </div>
+        <div class="overview-grid">
+          <div class="overview-item">
+            <div class="overview-label">可消费总额</div>
+            <div class="overview-number" id="idx-available">0.00</div>
+          </div>
+          <div class="overview-item">
+            <div class="overview-label">已消费</div>
+            <div class="overview-number" id="idx-expense">0.00</div>
+          </div>
+          <div class="overview-item">
+            <div class="overview-label" id="idx-remaining-label">剩余可消费</div>
+            <div class="overview-number text-primary" id="idx-remaining">0.00</div>
+          </div>
+          <div class="overview-item">
+            <div class="overview-label">剩余 <span id="idx-cycle-days">—</span></div>
+            <div class="overview-number" id="idx-daily-limit">0.00</div>
+          </div>
+        </div>
+        <!-- 进度环 -->
+        <div class="ring-container">
+          <svg class="ring-svg" viewBox="0 0 200 200">
+            <circle class="ring-bg" cx="100" cy="100" r="90"></circle>
+            <circle class="ring-fill" id="idx-ring-circle" cx="100" cy="100" r="90"></circle>
+            <text x="100" y="100" class="ring-text" id="idx-ring-pct">0%</text>
+          </svg>
+          <div class="ring-info">
+            <div id="idx-progress-text">已消费 0.00 / 0.00</div>
+            <div>今日消费 <span class="text-bold" id="idx-today-expense">0.00</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 无预算提示 -->
+      <div id="idx-no-budget" class="card empty-state">
+        <div class="empty-icon">📋</div>
+        <p>尚未设置预算配置</p>
+        <p class="text-sm text-light mt-8">前往「设置」页配置预算周期与额度</p>
+      </div>
+
+      <!-- 有预算时显示 -->
+      <div id="idx-has-budget" class="hidden">
+        <!-- 预警 -->
+        <div id="idx-warning" class="warning-banner hidden">
+          <span id="idx-warning-text"></span>
+        </div>
+
+        <!-- 超支建议 -->
+        <div id="idx-compression" class="card compression-card hidden">
+          <div class="flex-row">
+            <span style="font-size:24px">🔴</span>
+            <div style="margin-left:12px">
+              <div class="text-bold">预算超支调整建议</div>
+              <div class="text-sm text-secondary" style="margin-top:6px">
+                已知超支 <span class="text-bold text-danger" id="idx-abs-remaining">—</span> 元，剩余预算周期 <span class="text-bold" id="idx-remaining-days">—</span> 天。
+              </div>
+              <div class="text-sm text-secondary" style="margin-top:4px">
+                想要平衡整体预算，后续每日花销建议控制在 <span class="text-bold text-primary" id="idx-daily-affordable">—</span> 元左右。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 分类消耗 -->
+        <div class="card">
+          <div class="card-title">📊 分类消耗</div>
+          <div id="idx-cat-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 记账页 ==================== -->
+    <div id="page-record" class="page">
+      <div class="card" style="margin-top:16px">
+        <div class="card-title">✏️ 记一笔</div>
+
+        <!-- 类型切换 -->
+        <div class="type-switch">
+          <div class="type-btn type-active" id="btn-expense">支出</div>
+          <div class="type-btn" id="btn-income">收入</div>
+        </div>
+
+        <!-- 金额 -->
+        <div style="margin-bottom:16px">
+          <label class="form-label">金额 <span class="required">*</span></label>
+          <div class="input-with-prefix">
+            <span class="prefix">¥</span>
+            <input class="prefix-input" id="input-amount" type="text" inputmode="decimal" placeholder="0.00">
+          </div>
+        </div>
+
+        <!-- 分类选择（仅支出） -->
+        <div style="margin-bottom:16px">
+          <label class="form-label" id="record-cat-label">支出分类</label>
+          <div class="cat-chip-list" id="record-cat-picker"></div>
+        </div>
+
+        <!-- 日期 -->
+        <div style="margin-bottom:16px">
+          <label class="form-label">日期</label>
+          <input class="form-input" id="input-date" type="date">
+        </div>
+
+        <!-- 备注 -->
+        <div style="margin-bottom:20px">
+          <label class="form-label">备注</label>
+          <input class="form-input" id="input-note" type="text" placeholder="选填">
+        </div>
+
+        <button class="btn btn-primary" id="btn-save-record">✓ 保存记录</button>
+      </div>
+    </div>
+
+    <!-- ==================== 账单列表页 ==================== -->
+    <div id="page-list" class="page">
+      <div class="card month-bar" style="margin-top:16px">
+        <span class="month-arrow" id="list-btn-prev">‹</span>
+        <span class="text-lg text-bold" id="list-month">—</span>
+        <span class="month-arrow" id="list-btn-next">›</span>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span>📋 账单明细</span>
+          <span class="text-sm text-light" id="list-count">0 条</span>
+        </div>
+        <div id="list-items"></div>
+      </div>
+    </div>
+
+    <!-- ==================== 统计页 ==================== -->
+    <div id="page-stats" class="page">
+      <!-- 月份切换 -->
+      <div class="card month-bar" style="margin-top:16px">
+        <span class="month-arrow" id="stats-btn-prev">‹</span>
+        <span class="text-lg text-bold" id="stats-month">—</span>
+        <span class="month-arrow" id="stats-btn-next">›</span>
+      </div>
+
+      <!-- 收支汇总 -->
+      <div class="card">
+        <div class="card-title">📊 收支汇总</div>
+        <div class="stat-summary">
+          <div class="stat-cell">
+            <div class="stat-label">总收入</div>
+            <div class="stat-value amount-income" id="stats-income">0.00</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-label">总支出</div>
+            <div class="stat-value amount-expense" id="stats-expense">0.00</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-label">累计储蓄</div>
+            <div class="stat-value text-primary" id="stats-savings">0.00</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-label">剩余可消费</div>
+            <div class="stat-value text-primary" id="stats-remaining">0.00</div>
+          </div>
+        </div>
+
+        <!-- 预算进度条 -->
+        <div id="stats-budget-bar-wrap" class="hidden" style="margin-top:16px">
+          <div class="flex-between" style="margin-bottom:4px">
+            <span class="text-sm text-secondary">预算使用进度</span>
+            <span class="text-sm text-bold" id="stats-budget-pct">0%</span>
+          </div>
+          <div class="usage-bar-wrap">
+            <div class="usage-bar-fill" id="stats-budget-bar" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 分类占比 -->
+      <div id="stats-cat-section" class="card hidden">
+        <div class="card-title">📊 分类支出占比</div>
+        <div id="stats-cat-list"></div>
+      </div>
+
+      <!-- 每日趋势 -->
+      <div id="stats-daily-section" class="card hidden">
+        <div class="card-title">📈 每日消费趋势</div>
+        <div class="daily-chart" id="stats-daily-chart"></div>
+      </div>
+
+      <!-- 超支建议 -->
+      <div id="stats-compression" class="card compression-card hidden">
+        <div class="flex-row">
+          <span style="font-size:24px">🔴</span>
+          <div style="margin-left:12px">
+            <div class="text-bold">超支调整建议</div>
+            <div class="text-sm text-secondary" style="margin-top:6px">
+              已知超支 <span class="text-bold text-danger" id="stats-abs-remaining">—</span> 元，剩余预算周期 <span class="text-bold" id="stats-remaining-days">—</span> 天。
+            </div>
+            <div class="text-sm text-secondary" style="margin-top:4px">
+              想要平衡整体预算，后续每日花销建议控制在 <span class="text-bold text-primary" id="stats-daily-affordable">—</span> 元左右。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 设置页 ==================== -->
+    <div id="page-settings" class="page">
+      <!-- 预算周期选择 -->
+      <div class="card" id="cycle-display" style="margin-top:16px">
+        <div class="card-title">
+          <span>📅 预算周期</span>
+          <span class="cycle-edit-hint text-sm">点击修改 ›</span>
+        </div>
+        <div class="cycle-display-box">
+          <div class="cycle-date-cell">
+            <span class="cycle-date-label">起始日</span>
+            <span class="cycle-date-value" id="settings-cycle-start">—</span>
+          </div>
+          <span class="cycle-arrow">→</span>
+          <div class="cycle-date-cell">
+            <span class="cycle-date-label">截止日</span>
+            <span class="cycle-date-value" id="settings-cycle-end">—</span>
+          </div>
+          <span class="cycle-days-badge">
+            <span class="text-sm text-bold text-primary" id="settings-cycle-days">—</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- 额度设置 -->
+      <div class="card">
+        <div class="card-title">💰 额度设置</div>
+        <div style="margin-bottom:20px">
+          <label class="form-label">周期总额度 <span class="required">*</span></label>
+          <div class="input-with-prefix">
+            <span class="prefix">¥</span>
+            <input class="prefix-input" id="input-total-budget" type="text" inputmode="decimal" placeholder="请输入本周期可支配总金额">
+          </div>
+          <span class="form-hint text-xs text-light">本发薪周期内可用于消费和储蓄的全部资金</span>
+        </div>
+        <div style="margin-bottom:8px">
+          <label class="form-label">周期计划储蓄</label>
+          <div class="input-with-prefix">
+            <span class="prefix">¥</span>
+            <input class="prefix-input" id="input-planned-saving" type="text" inputmode="decimal" placeholder="计划本周期存多少钱">
+          </div>
+          <span class="form-hint text-xs text-light">这笔金额将从总额度中预先扣除，单独计入储蓄总账</span>
+        </div>
+      </div>
+
+      <!-- 自动计算结果 -->
+      <div class="card result-card">
+        <div class="card-title">📐 自动计算结果</div>
+        <div class="formula-box">
+          <span class="formula-text text-sm text-secondary">周期可消费总额 = 周期总额度 - 周期计划储蓄额</span>
+        </div>
+        <div class="result-grid">
+          <div class="result-item">
+            <div class="result-label">可消费总额</div>
+            <div class="result-value" style="color:var(--color-primary)" id="settings-available">0.00</div>
+          </div>
+          <div class="result-divider"></div>
+          <div class="result-item">
+            <div class="result-label">每日建议上限</div>
+            <div class="result-value" id="settings-daily">0.00</div>
+          </div>
+        </div>
+        <div class="result-desc text-xs text-secondary" id="settings-formula-desc"></div>
+      </div>
+
+      <!-- 分类管理入口 -->
+      <div class="card" id="btn-categories">
+        <div class="flex-between">
+          <div>
+            <div class="text-bold">📋 支出分类管理</div>
+            <div class="text-sm text-secondary" style="margin-top:4px">
+              共 <span id="settings-cat-count">0</span> 个分类
+            </div>
+          </div>
+          <span style="color:var(--color-primary)">设置 ›</span>
+        </div>
+        <div class="cat-tags" id="settings-cat-tags" style="margin-top:12px"></div>
+      </div>
+
+      <!-- 保存按钮 -->
+      <div style="padding:16px 0">
+        <button class="btn btn-primary" id="btn-save-budget">✓ 保存预算配置</button>
+      </div>
+
+      <!-- 提示 -->
+      <div class="info-tip">
+        <span class="text-xs text-light">💡 提示：储蓄仅做账面台账记录，不涉及真实资金划转，用于帮您规划消费。</span>
+      </div>
+    </div>
+
+    <!-- ==================== 底部 Tab 栏 ==================== -->
+    <nav id="tab-bar">
+      <div class="tab-item active" data-tab="index">
+        <span class="tab-icon">📊</span>概览
+      </div>
+      <div class="tab-item" data-tab="record">
+        <span class="tab-icon">✏️</span>记账
+      </div>
+      <div class="tab-item" data-tab="list">
+        <span class="tab-icon">📋</span>账单
+      </div>
+      <div class="tab-item" data-tab="stats">
+        <span class="tab-icon">📈</span>统计
+      </div>
+      <div class="tab-item" data-tab="settings">
+        <span class="tab-icon">⚙️</span>设置
+      </div>
+    </nav>
+
+    <!-- ==================== 日历弹窗 ==================== -->
+    <div class="modal-overlay" id="modal-calendar">
+      <div class="modal-sheet">
+        <div class="cal-title-bar">
+          <span class="modal-title">选择预算周期</span>
+          <span class="modal-close" id="cal-btn-close">✕</span>
+        </div>
+        <div class="cal-hint text-xs text-secondary" id="cal-hint">请点击起始日期</div>
+
+        <!-- 月份导航 -->
+        <div class="cal-nav-bar">
+          <span class="cal-nav-btn" id="cal-btn-prev">‹</span>
+          <span class="cal-month-label" id="cal-month-label">—</span>
+          <span class="cal-nav-btn" id="cal-btn-next">›</span>
+        </div>
+
+        <!-- 星期头 -->
+        <div class="cal-week-row">
+          <span class="cal-week-cell">一</span>
+          <span class="cal-week-cell">二</span>
+          <span class="cal-week-cell">三</span>
+          <span class="cal-week-cell">四</span>
+          <span class="cal-week-cell">五</span>
+          <span class="cal-week-cell">六</span>
+          <span class="cal-week-cell">日</span>
+        </div>
+
+        <!-- 日期网格 -->
+        <div class="cal-grid" id="cal-day-grid"></div>
+
+        <!-- 范围预览 -->
+        <div class="cal-range-bar">
+          <div class="cal-range-item">
+            <span class="cal-range-dot cal-dot-start"></span>
+            <span class="text-sm" id="cal-range-start">—</span>
+            <span class="text-xs text-light" style="margin-left:4px">起始</span>
+          </div>
+          <span class="cal-range-sep">→</span>
+          <div class="cal-range-item">
+            <span class="cal-range-dot cal-dot-end"></span>
+            <span class="text-sm" id="cal-range-end">—</span>
+            <span class="text-xs text-light" style="margin-left:4px">截止</span>
+          </div>
+          <span class="cal-range-days">
+            <span class="text-sm text-bold text-primary" id="cal-preview-days"></span>
+          </span>
+        </div>
+
+        <!-- 操作区 -->
+        <div class="cal-actions">
+          <div class="cal-quick">
+            <span class="cal-quick-btn" id="cal-btn-this-month">本月</span>
+            <span class="cal-quick-btn" id="cal-btn-clear">清除</span>
+          </div>
+          <button class="btn btn-primary" style="flex:1;max-width:200px" id="cal-btn-confirm" disabled>确认周期</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 分类管理弹窗 ==================== -->
+    <div class="modal-overlay" id="modal-category">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <span class="modal-title">📋 支出分类管理</span>
+          <span class="modal-close" id="cat-modal-close">✕</span>
+        </div>
+        <div id="cat-list-in-modal"></div>
+        <!-- 编辑表单 -->
+        <div id="cat-edit-form" class="hidden" style="margin-top:16px">
+          <div style="margin-bottom:12px">
+            <label class="form-label">分类名称 <span class="required">*</span></label>
+            <input class="form-input" id="cat-input-name" type="text" placeholder="如：餐饮">
+          </div>
+          <div style="margin-bottom:12px">
+            <label class="form-label">周期配额</label>
+            <div class="input-with-prefix">
+              <span class="prefix">¥</span>
+              <input class="prefix-input" id="cat-input-quota" type="text" inputmode="decimal" placeholder="0.00">
+            </div>
+          </div>
+          <div style="margin-bottom:16px">
+            <label class="form-label">颜色</label>
+            <div id="cat-color-picker"></div>
+          </div>
+          <button class="btn btn-primary" id="cat-btn-save">保存分类</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 确认弹窗 ==================== -->
+    <div class="modal-overlay" id="modal-confirm" style="align-items:center">
+      <div class="modal-dialog">
+        <div class="modal-title" id="confirm-title">确认</div>
+        <div class="modal-body" id="confirm-msg"></div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" onclick="document.getElementById('modal-confirm').classList.remove('active')">取消</button>
+          <button class="btn btn-danger" id="btn-confirm-ok">确定</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 提示弹窗 ==================== -->
+    <div class="modal-overlay" id="modal-alert" style="align-items:center">
+      <div class="modal-dialog">
+        <div class="modal-title" id="modal-alert-title">提示</div>
+        <div class="modal-body" id="modal-alert-msg"></div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" id="btn-alert-ok">知道了</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
