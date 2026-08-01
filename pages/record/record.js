@@ -236,9 +236,12 @@ Page({
         month
       });
 
-      if (res.code === 0) {
+      if (res.code === 0 || res.code === undefined) {
         // ===== 收入记账成功后弹窗拆分分配 =====
         if (type === 'income') {
+          // 保存记录 ID，后续拆分确认时回填 split 信息
+          const recordId = (res.record && res.record._id) || res._id || '';
+          this._pendingIncomeRecord = { _id: recordId, month: month };
           this.setData({
             showIncomeModal: true,
             incomeAmount: amountVal,
@@ -442,6 +445,22 @@ Page({
       if (savingsVal > 0) {
         const funds = wx.getStorageSync('total_funds') || 0;
         wx.setStorageSync('total_funds', Math.round((funds + savingsVal) * 100) / 100);
+      }
+
+      // ★ 回填拆分信息到本地记录（供后续删除/编辑时完整回退资金）
+      if (this._pendingIncomeRecord) {
+        const { _id, month: recMonth } = this._pendingIncomeRecord;
+        const recKey = 'budget_ledger_records_' + recMonth;
+        try {
+          const recs = wx.getStorageSync(recKey) || [];
+          const idx = recs.findIndex(r => r._id === _id);
+          if (idx >= 0) {
+            recs[idx].splitBudget = budgetVal;
+            recs[idx].splitSavings = savingsVal;
+            wx.setStorageSync(recKey, recs);
+          }
+        } catch (e) { /* 忽略 */ }
+        this._pendingIncomeRecord = null;
       }
 
       this.setData({ showIncomeModal: false, amount: '', note: '', budgetConfig: config });

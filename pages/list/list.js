@@ -130,7 +130,7 @@ Page({
   },
 
   /**
-   * 确认删除 — 删除后重算预算
+   * 确认删除 — 完整回退资金变动，重算全部账目
    */
   async confirmDelete() {
     const id = this.data.deletingId;
@@ -138,21 +138,20 @@ Page({
 
     util.showLoading('删除中...');
     try {
-      // 找到待删记录（用于预算回退）
       const record = this.data.records.find(r => r._id === id);
+      if (!record) { util.showToast('记录不存在'); util.hideLoading(); return; }
 
       await cloud.deleteRecord(id);
-      util.showToast('已删除', 'success');
 
-      const records = this.data.records.filter(r => r._id !== id);
-
-      // 若删除的是收入记录，回退预算
-      if (record && record.type === 'income') {
-        await this._recalcBudgetAfterIncomeChange(-record.amount, record.month || this.data.month);
+      // ★ 完整回退资金变动
+      if (record.type === 'income') {
+        await this._reverseIncomeRecord(record);
       }
 
+      const records = this.data.records.filter(r => r._id !== id);
       this._recalcSummary(records);
       this.setData({ records, showDeleteConfirm: false, deletingId: '' });
+      util.showToast('已删除 ✓', 'success');
     } catch (err) {
       console.error('删除失败:', err);
       util.showToast('删除失败，请重试');
@@ -219,7 +218,7 @@ Page({
     this.setData({ showEditModal: false });
   },
 
-  /** 确认编辑 */
+  /** 确认编辑 — 完整回退旧记录 + 应用新记录，重算全部账目 */
   async confirmEdit() {
     const { editingId, editingIndex, editType, editAmount, editCategory, editNote } = this.data;
     const amountVal = parseFloat(editAmount);
@@ -227,17 +226,21 @@ Page({
     if (editType === 'expense' && !editCategory) { util.showToast('请选择分类'); return; }
 
     const oldRecord = this.data.records[editingIndex];
-    if (!oldRecord) return;
+    if (!oldRecord || !editingId) return;
 
     util.showLoading('更新中...');
     try {
-      // 删除旧记录
+      // ★ Step 1: 完整回退旧记录的资金变动
+      if (oldRecord.type === 'income') {
+        await this._reverseIncomeRecord(oldRecord);
+      }
+
+      // ★ Step 2: 删除旧记录
       await cloud.deleteRecord(editingId);
 
-      // 写入新记录
+      // ★ Step 3: 写入新记录
       const month = oldRecord.month || this.data.month;
       const newRecord = {
-        _id: editingId,
         type: editType,
         amount: Math.round(amountVal * 100) / 100,
         category: editType === 'expense' ? editCategory : '',
@@ -246,26 +249,32 @@ Page({
         month: month,
         createdAt: oldRecord.createdAt || new Date().toISOString()
       };
-      await cloud.addRecord(newRecord);
+      const addRes = await cloud.addRecord(newRecord);
+      const newId = (addRes && addRes.record && addRes.record._id) || (addRes && addRes._id) || editingId;
 
-      // 更新列表
+      // ★ Step 4: 若改为收入，应用新的资金变动（编辑场景默认 100% 归入消费预算）
+      if (editType === 'income') {
+        const splitBudget = amountVal;
+        const splitSavings = 0;
+        await this._applyIncomeRecord({
+          _id: newId, amount: amountVal, month: month,
+          splitBudget: splitBudget, splitSavings: splitSavings
+        });
+        // 回填拆分信息到本地记录
+        this._updateLocalRecordSplit(newId, month, splitBudget, splitSavings);
+      }
+
+      // ★ Step 5: 更新列表显示
       const records = [...this.data.records];
       records[editingIndex] = {
         ...newRecord,
+        _id: newId,
         displayDate: oldRecord.displayDate,
         displayAmount: newRecord.amount.toFixed(2)
       };
 
-      // 预算重算：旧收入回退 + 新收入应用
-      if (oldRecord.type === 'income') {
-        await this._recalcBudgetAfterIncomeChange(-oldRecord.amount, month);
-      }
-      if (editType === 'income') {
-        await this._recalcBudgetAfterIncomeChange(amountVal, month);
-      }
-
       this._recalcSummary(records);
-      this.setData({ records, showEditModal: false });
+      this.setData({ records, showEditModal: false, editingId: '', editingIndex: -1 });
       util.showToast('已更新 ✓', 'success');
     } catch (err) {
       console.error('编辑失败:', err);
@@ -275,27 +284,94 @@ Page({
   },
 
   /**
-   * 收入变更后重算预算（delta 为正=新增收入，负=移除收入）
-   * 简化处理：回退预算到基础值后全部重算
+   * ★ 回退一笔收入记录的全部资金影响
+   * 包括：预算配置(totalBudget/plannedSaving/availableBudget)、income_budget 计数器、total_funds
    */
-  async _recalcBudgetAfterIncomeChange(delta, month) {
+  async _reverseIncomeRecord(record) {
+    const month = record.month || this.data.month;
+    // 优先使用存储的拆分信息，兼容旧记录（无拆分信息时默认全部归入消费预算）
+    const splitBudget = record.splitBudget !== undefined ? record.splitBudget : record.amount;
+    const splitSavings = record.splitSavings !== undefined ? record.splitSavings : 0;
+
     try {
       const budgetKey = 'budget_ledger_budget_' + month;
       const raw = wx.getStorageSync(budgetKey);
-      if (!raw) return;
-      const config = JSON.parse(raw);
-
-      // 回退收入计数器（如果是归入消费的部分）
-      // 简化：直接让首页 onShow 时重新拉取云端数据重算
-      // 这里只做本地计数器的粗略调整
-      if (delta < 0) {
-        // 删除/减少收入 → 从计数器扣除（保守处理）
-        const incomeKey = 'income_budget_' + month;
-        let cur = wx.getStorageSync(incomeKey) || 0;
-        cur = Math.max(0, cur + delta); // delta 为负
-        wx.setStorageSync(incomeKey, Math.round(cur * 100) / 100);
+      if (raw) {
+        const config = JSON.parse(raw);
+        config.totalBudget = Math.max(0, Math.round(((config.totalBudget || 0) - splitBudget) * 100) / 100);
+        config.plannedSaving = Math.max(0, Math.round(((config.plannedSaving || 0) - splitSavings) * 100) / 100);
+        config.availableBudget = Math.max(0, (config.totalBudget || 0) - (config.plannedSaving || 0));
+        const cd = config.cycleDays || 30;
+        config.dailyLimit = Math.round((config.availableBudget / Math.max(1, cd)) * 100) / 100;
+        wx.setStorageSync(budgetKey, config);
+        try { await cloud.saveBudget(config); } catch (e) {}
       }
-      // delta > 0 的情况由收入弹窗分流处理，这里不重复计数
+    } catch (e) { /* 忽略 */ }
+
+    // 回退 income_budget 计数器
+    if (splitBudget > 0) {
+      const incomeKey = 'income_budget_' + month;
+      let cur = wx.getStorageSync(incomeKey) || 0;
+      cur = Math.max(0, Math.round((cur - splitBudget) * 100) / 100);
+      wx.setStorageSync(incomeKey, cur);
+    }
+
+    // 回退 total_funds
+    if (splitSavings > 0) {
+      let funds = wx.getStorageSync('total_funds') || 0;
+      funds = Math.max(0, Math.round((funds - splitSavings) * 100) / 100);
+      wx.setStorageSync('total_funds', funds);
+    }
+  },
+
+  /**
+   * ★ 应用一笔收入记录的全部资金影响（正向）
+   */
+  async _applyIncomeRecord(record) {
+    const month = record.month || this.data.month;
+    const splitBudget = record.splitBudget !== undefined ? record.splitBudget : record.amount;
+    const splitSavings = record.splitSavings !== undefined ? record.splitSavings : 0;
+
+    try {
+      const budgetKey = 'budget_ledger_budget_' + month;
+      const raw = wx.getStorageSync(budgetKey);
+      if (raw) {
+        const config = JSON.parse(raw);
+        config.totalBudget = Math.round(((config.totalBudget || 0) + splitBudget) * 100) / 100;
+        config.plannedSaving = Math.round(((config.plannedSaving || 0) + splitSavings) * 100) / 100;
+        config.availableBudget = Math.max(0, (config.totalBudget || 0) - (config.plannedSaving || 0));
+        const cd = config.cycleDays || 30;
+        config.dailyLimit = Math.round((config.availableBudget / Math.max(1, cd)) * 100) / 100;
+        wx.setStorageSync(budgetKey, config);
+        try { await cloud.saveBudget(config); } catch (e) {}
+      }
+    } catch (e) { /* 忽略 */ }
+
+    if (splitBudget > 0) {
+      const incomeKey = 'income_budget_' + month;
+      let cur = wx.getStorageSync(incomeKey) || 0;
+      wx.setStorageSync(incomeKey, Math.round((cur + splitBudget) * 100) / 100);
+    }
+
+    if (splitSavings > 0) {
+      let funds = wx.getStorageSync('total_funds') || 0;
+      wx.setStorageSync('total_funds', Math.round((funds + splitSavings) * 100) / 100);
+    }
+  },
+
+  /**
+   * 更新本地记录中的拆分信息
+   */
+  _updateLocalRecordSplit(recordId, month, splitBudget, splitSavings) {
+    try {
+      const recKey = 'budget_ledger_records_' + month;
+      const recs = wx.getStorageSync(recKey) || [];
+      const idx = recs.findIndex(r => r._id === recordId);
+      if (idx >= 0) {
+        recs[idx].splitBudget = splitBudget;
+        recs[idx].splitSavings = splitSavings;
+        wx.setStorageSync(recKey, recs);
+      }
     } catch (e) { /* 忽略 */ }
   },
 

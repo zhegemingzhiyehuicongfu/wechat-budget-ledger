@@ -737,6 +737,7 @@
       if (type === 'income') {
         this.state._pendingIncomeAmount = amountVal;
         this.state._pendingIncomeMonth = month;
+        this.state._pendingIncomeId = record._id;  // 用于后续回填拆分信息
         this.showIncomeModal(amountVal);
         return;
       }
@@ -840,22 +841,20 @@
       document.getElementById('confirm-title').textContent = '删除确认';
       document.getElementById('confirm-msg').textContent = '确定要删除这条记录吗？删除后无法恢复。';
       document.getElementById('btn-confirm-ok').onclick = () => {
-        // 找到记录用于预算回退
         const record = this.state.records.find(r => (r._id || r.id) === id);
         Storage.deleteRecord(id);
 
-        // 若删除的是收入记录，回退预算计数器
+        // ★ 完整回退收入记录的全部资金影响
         if (record && record.type === 'income') {
-          const ik = LS_PREFIX + 'income_budget_' + (record.month || this.state.month);
-          let cur = parseFloat(localStorage.getItem(ik) || '0');
-          cur = Math.max(0, cur - record.amount);
-          localStorage.setItem(ik, cur.toFixed(2));
+          this._reverseIncomeRecord(record);
         }
 
         this.closeConfirmModal();
-        this.showToast('已删除');
+        this.showToast('已删除 ✓');
         this.loadState();
         this.renderList();
+        // 同步刷新首页统计
+        if (this.state.currentTab === 'index') this.renderIndex();
       };
       document.getElementById('modal-confirm').classList.add('active');
     }
@@ -915,6 +914,13 @@
       if (newType === 'expense' && !newCategory) { this.showToast('请选择分类'); return; }
 
       const month = oldRecord.month || this.state.month;
+
+      // ★ Step 1: 完整回退旧记录的资金影响
+      if (oldRecord.type === 'income') {
+        this._reverseIncomeRecord(oldRecord);
+      }
+
+      // ★ Step 2: 更新 localStorage 中的记录
       const updatedRecord = {
         ...oldRecord,
         type: newType,
@@ -923,8 +929,10 @@
         note: newNote,
         month: month
       };
+      // 清除旧的拆分信息（类型可能已变）
+      delete updatedRecord.splitBudget;
+      delete updatedRecord.splitSavings;
 
-      // 更新 localStorage
       const records = Storage.getRecords(month);
       const ri = records.findIndex(r => (r._id || r.id) === (oldRecord._id || oldRecord.id));
       if (ri >= 0) {
@@ -932,23 +940,99 @@
         Storage.saveRecords(month, records);
       }
 
-      // 预算计数器调整
-      if (oldRecord.type === 'income') {
-        const ik = LS_PREFIX + 'income_budget_' + month;
-        let cur = parseFloat(localStorage.getItem(ik) || '0');
-        cur = Math.max(0, cur - oldRecord.amount);
-        localStorage.setItem(ik, cur.toFixed(2));
-      }
+      // ★ Step 3: 若改为收入，应用新的资金变动（编辑场景默认 100% 归入消费预算）
       if (newType === 'income') {
-        const ik = LS_PREFIX + 'income_budget_' + month;
-        let cur = parseFloat(localStorage.getItem(ik) || '0');
-        localStorage.setItem(ik, (cur + newAmount).toFixed(2));
+        const splitBudget = newAmount;
+        const splitSavings = 0;
+        this._applyIncomeRecord({
+          _id: (oldRecord._id || oldRecord.id),
+          amount: newAmount,
+          month: month,
+          splitBudget: splitBudget,
+          splitSavings: splitSavings
+        });
+        // 回填拆分信息到记录
+        const recs2 = Storage.getRecords(month);
+        const ri2 = recs2.findIndex(r => (r._id || r.id) === (oldRecord._id || oldRecord.id));
+        if (ri2 >= 0) {
+          recs2[ri2].splitBudget = splitBudget;
+          recs2[ri2].splitSavings = splitSavings;
+          Storage.saveRecords(month, recs2);
+        }
       }
 
       document.getElementById('modal-edit-record').classList.remove('active');
       this.showToast('已更新 ✓');
       this.loadState();
       this.renderList();
+      // 同步刷新首页统计
+      if (this.state.currentTab === 'index') this.renderIndex();
+    }
+
+    /**
+     * ★ 回退一笔收入记录的全部资金影响
+     * 包括：预算配置(totalBudget/plannedSaving/availableBudget)、income_budget 计数器、total_funds
+     */
+    _reverseIncomeRecord(record) {
+      const month = record.month || this.state.month;
+      const splitBudget = record.splitBudget !== undefined ? record.splitBudget : record.amount;
+      const splitSavings = record.splitSavings !== undefined ? record.splitSavings : 0;
+
+      // 回退预算配置
+      const config = Storage.getBudget(month);
+      if (config) {
+        config.totalBudget = Math.max(0, Math.round(((config.totalBudget || 0) - splitBudget) * 100) / 100);
+        config.plannedSaving = Math.max(0, Math.round(((config.plannedSaving || 0) - splitSavings) * 100) / 100);
+        config.availableBudget = Math.max(0, (config.totalBudget || 0) - (config.plannedSaving || 0));
+        const cd = config.cycleDays || 30;
+        config.dailyLimit = Math.round((config.availableBudget / Math.max(1, cd)) * 100) / 100;
+        Storage.saveBudget(config);
+      }
+
+      // 回退 income_budget 计数器
+      if (splitBudget > 0) {
+        const ik = LS_PREFIX + 'income_budget_' + month;
+        let cur = parseFloat(localStorage.getItem(ik) || '0');
+        cur = Math.max(0, Math.round((cur - splitBudget) * 100) / 100);
+        localStorage.setItem(ik, cur.toFixed(2));
+      }
+
+      // 回退 total_funds
+      if (splitSavings > 0) {
+        let funds = parseFloat(localStorage.getItem(LS_PREFIX + 'total_funds') || '0');
+        funds = Math.max(0, Math.round((funds - splitSavings) * 100) / 100);
+        localStorage.setItem(LS_PREFIX + 'total_funds', funds.toFixed(2));
+      }
+    }
+
+    /**
+     * ★ 应用一笔收入记录的全部资金影响（正向）
+     */
+    _applyIncomeRecord(record) {
+      const month = record.month || this.state.month;
+      const splitBudget = record.splitBudget !== undefined ? record.splitBudget : record.amount;
+      const splitSavings = record.splitSavings !== undefined ? record.splitSavings : 0;
+
+      const config = Storage.getBudget(month);
+      if (config) {
+        config.totalBudget = Math.round(((config.totalBudget || 0) + splitBudget) * 100) / 100;
+        config.plannedSaving = Math.round(((config.plannedSaving || 0) + splitSavings) * 100) / 100;
+        config.availableBudget = Math.max(0, (config.totalBudget || 0) - (config.plannedSaving || 0));
+        const cd = config.cycleDays || 30;
+        config.dailyLimit = Math.round((config.availableBudget / Math.max(1, cd)) * 100) / 100;
+        Storage.saveBudget(config);
+      }
+
+      if (splitBudget > 0) {
+        const ik = LS_PREFIX + 'income_budget_' + month;
+        let cur = parseFloat(localStorage.getItem(ik) || '0');
+        localStorage.setItem(ik, (cur + splitBudget).toFixed(2));
+      }
+
+      if (splitSavings > 0) {
+        let funds = parseFloat(localStorage.getItem(LS_PREFIX + 'total_funds') || '0');
+        localStorage.setItem(LS_PREFIX + 'total_funds', (funds + splitSavings).toFixed(2));
+      }
     }
 
     listPrevMonth() {
@@ -1607,9 +1691,22 @@
         localStorage.setItem(LS_PREFIX + 'total_funds', (tf + savingsVal).toFixed(2));
       }
 
+      // ★ 回填拆分信息到记录（供后续删除/编辑时完整回退资金）
+      const pendingId = this.state._pendingIncomeId;
+      if (pendingId && month) {
+        const recs = Storage.getRecords(month);
+        const idx = recs.findIndex(r => (r._id || r.id) === pendingId);
+        if (idx >= 0) {
+          recs[idx].splitBudget = budgetVal;
+          recs[idx].splitSavings = savingsVal;
+          Storage.saveRecords(month, recs);
+        }
+      }
+
       document.getElementById('modal-income').classList.remove('active');
       this.state._pendingIncomeAmount = 0;
       this.state._pendingIncomeMonth = '';
+      this.state._pendingIncomeId = '';
       this.showToast('已分配 ✓');
       this.loadState();
       if (this.state.currentTab === 'index') this.renderIndex();
