@@ -113,15 +113,56 @@
   font-weight: 600;
 }
 
-.delete-btn {
-  margin-left: 16rpx;
-  padding: 8rpx;
+.record-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-left: 8rpx;
+}
+
+.edit-btn {
+  padding: 10rpx;
   font-size: 28rpx;
-  opacity: 0.5;
+  opacity: 0.55;
+}
+
+.edit-btn:active {
+  opacity: 1;
+}
+
+.delete-btn {
+  padding: 10rpx;
+  font-size: 28rpx;
+  opacity: 0.55;
 }
 
 .delete-btn:active {
   opacity: 1;
+}
+
+/* 编辑弹窗 */
+.edit-record-modal {
+  width: 620rpx;
+  padding: 40rpx 36rpx 32rpx;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+/* 复用 record 页的 type-switch / cat-chip 样式 */
+.cat-chip {
+  display: inline-block;
+  padding: 10rpx 22rpx;
+  border-radius: 24rpx;
+  font-size: 24rpx;
+  margin: 6rpx;
+  background: var(--color-bg);
+  color: var(--color-text-secondary);
+}
+
+.cat-chip-sel {
+  background: rgba(13, 148, 136, 0.08);
+  color: var(--color-primary);
+  font-weight: 500;
 }
 
 /* ========== 加载更多 ========== */

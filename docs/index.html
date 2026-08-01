@@ -501,6 +501,39 @@
       </div>
     </div>
 
+    <!-- ==================== 编辑账单弹窗 ==================== -->
+    <div class="modal-overlay" id="modal-edit-record" style="align-items:center">
+      <div class="modal-dialog" style="max-width:340px;text-align:left">
+        <div class="modal-title" style="text-align:center">✏️ 修改账单</div>
+        <div style="margin-bottom:16px">
+          <label class="form-label">类型</label>
+          <select class="form-input" id="edit-record-type" style="height:40px">
+            <option value="expense">📤 支出</option>
+            <option value="income">📥 收入</option>
+          </select>
+        </div>
+        <div style="margin-bottom:16px">
+          <label class="form-label">金额 <span class="required">*</span></label>
+          <div class="input-with-prefix">
+            <span class="prefix">¥</span>
+            <input class="prefix-input" id="edit-record-amount" type="text" inputmode="decimal" placeholder="0.00">
+          </div>
+        </div>
+        <div id="edit-record-cat-wrap" style="margin-bottom:16px">
+          <label class="form-label">分类</label>
+          <div class="cat-chip-list" id="edit-cat-chips"></div>
+        </div>
+        <div style="margin-bottom:20px">
+          <label class="form-label">备注</label>
+          <input class="form-input" id="edit-record-note" type="text" placeholder="选填">
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline flex-1" id="btn-edit-cancel">取消</button>
+          <button class="btn btn-primary flex-1" id="btn-edit-confirm">确认修改</button>
+        </div>
+      </div>
+    </div>
+
     <!-- ==================== 清零确认弹窗 ==================== -->
     <div class="modal-overlay" id="modal-reset" style="align-items:center">
       <div class="modal-dialog" style="max-width:320px">

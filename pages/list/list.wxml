@@ -59,8 +59,13 @@
               {{item.type === 'income' ? '+' : '-'}}{{item.displayAmount}}
             </text>
           </view>
-          <view class="delete-btn" data-id="{{item._id}}" bindtap="onDeleteTap">
-            <text>🗑</text>
+          <view class="record-actions">
+            <view class="edit-btn" data-index="{{index}}" bindtap="onEditTap">
+              <text>✏️</text>
+            </view>
+            <view class="delete-btn" data-id="{{item._id}}" bindtap="onDeleteTap">
+              <text>🗑</text>
+            </view>
           </view>
         </view>
       </view>
@@ -85,6 +90,57 @@
       <view class="modal-footer">
         <button class="btn-outline flex-1" bindtap="cancelDelete">取消</button>
         <button class="btn-danger flex-1" bindtap="confirmDelete">删除</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- ========== 编辑弹窗 ========== -->
+  <view wx:if="{{showEditModal}}" class="modal-mask" bindtap="closeEditModal">
+    <view class="modal-content edit-record-modal" catchtap="preventBubble">
+      <view class="modal-title">✏️ 修改账单</view>
+
+      <!-- 类型切换 -->
+      <view class="type-switch" style="margin-bottom:24rpx">
+        <view class="type-tab {{editType === 'expense' ? 'active expense' : ''}}"
+              data-type="expense" bindtap="switchEditType">
+          <text>📤 支出</text>
+        </view>
+        <view class="type-tab {{editType === 'income' ? 'active income' : ''}}"
+              data-type="income" bindtap="switchEditType">
+          <text>📥 收入</text>
+        </view>
+      </view>
+
+      <!-- 金额 -->
+      <view class="form-group">
+        <view class="form-label">金额 <text class="required">*</text></view>
+        <view class="input-with-prefix">
+          <text class="prefix">¥</text>
+          <input class="form-input prefix-input" type="digit" value="{{editAmount}}"
+                 bindinput="onEditAmountInput" placeholder="0.00" />
+        </view>
+      </view>
+
+      <!-- 分类（仅支出） -->
+      <view wx:if="{{editType === 'expense'}}" class="form-group">
+        <view class="form-label">分类</view>
+        <view class="cat-chip-list">
+          <view wx:for="{{categories}}" wx:key="name"
+                class="cat-chip {{editCategory === item.name ? 'cat-chip-sel' : ''}}"
+                data-cat="{{item.name}}" bindtap="onEditCatTap">{{item.name}}</view>
+        </view>
+      </view>
+
+      <!-- 备注 -->
+      <view class="form-group">
+        <view class="form-label">备注</view>
+        <input class="form-input" value="{{editNote}}" bindinput="onEditNoteInput"
+               placeholder="选填" maxlength="50" />
+      </view>
+
+      <view class="modal-footer mt-24">
+        <button class="btn-outline flex-1" bindtap="closeEditModal">取消</button>
+        <button class="btn-primary flex-1" bindtap="confirmEdit">确认修改</button>
       </view>
     </view>
   </view>

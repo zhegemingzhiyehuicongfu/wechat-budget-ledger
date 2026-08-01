@@ -442,6 +442,12 @@
       });
       // 保存预算
       document.getElementById('btn-save-budget')?.addEventListener('click', () => this.saveBudget());
+      // 编辑弹窗
+      document.getElementById('btn-edit-cancel')?.addEventListener('click', () => this.closeEditModal());
+      document.getElementById('btn-edit-confirm')?.addEventListener('click', () => this.confirmEdit());
+      document.getElementById('modal-edit-record')?.addEventListener('click', e => {
+        if (e.target === e.currentTarget) this.closeEditModal();
+      });
       // 数据清零
       const btnReset = document.getElementById('btn-reset-data');
       if (btnReset) btnReset.addEventListener('click', () => this.showResetConfirm());
@@ -801,11 +807,19 @@
           </div>
           <div class="list-item-right">
             <span class="list-item-amount amount-${cls}">${sign}${fmtMoney(r.amount)}</span>
+            <span class="list-item-edit" data-idx="${i}" title="修改">✏️</span>
             <span class="list-item-del" data-id="${r._id || r.id}" title="删除">🗑</span>
           </div>
         </div>`;
       }).join('');
 
+      // 绑定编辑
+      listEl.querySelectorAll('.list-item-edit').forEach(el => {
+        el.addEventListener('click', e => {
+          e.stopPropagation();
+          this.openEditModal(parseInt(el.dataset.idx));
+        });
+      });
       // 绑定删除
       listEl.querySelectorAll('.list-item-del').forEach(el => {
         el.addEventListener('click', e => {
@@ -826,12 +840,115 @@
       document.getElementById('confirm-title').textContent = '删除确认';
       document.getElementById('confirm-msg').textContent = '确定要删除这条记录吗？删除后无法恢复。';
       document.getElementById('btn-confirm-ok').onclick = () => {
+        // 找到记录用于预算回退
+        const record = this.state.records.find(r => (r._id || r.id) === id);
         Storage.deleteRecord(id);
+
+        // 若删除的是收入记录，回退预算计数器
+        if (record && record.type === 'income') {
+          const ik = LS_PREFIX + 'income_budget_' + (record.month || this.state.month);
+          let cur = parseFloat(localStorage.getItem(ik) || '0');
+          cur = Math.max(0, cur - record.amount);
+          localStorage.setItem(ik, cur.toFixed(2));
+        }
+
         this.closeConfirmModal();
         this.showToast('已删除');
+        this.loadState();
         this.renderList();
       };
       document.getElementById('modal-confirm').classList.add('active');
+    }
+
+    // ==================== 编辑功能 ====================
+
+    openEditModal(index) {
+      const record = this.state.records[index];
+      if (!record) return;
+      this.state._editingIndex = index;
+      this.state._editingId = record._id || record.id;
+      this.state._editingOldType = record.type;
+      this.state._editingOldAmount = record.amount;
+      this.state._editingOldMonth = record.month || this.state.month;
+
+      document.getElementById('edit-record-type').value = record.type || 'expense';
+      document.getElementById('edit-record-amount').value = record.amount || '';
+      document.getElementById('edit-record-cat-wrap').style.display = (record.type === 'income') ? 'none' : 'block';
+      document.getElementById('edit-record-note').value = record.note || '';
+
+      // 分类chips
+      const cats = this.state.categories || [];
+      this.state._editCategory = record.category || (cats.length > 0 ? cats[0].name : '');
+      document.getElementById('edit-cat-chips').innerHTML = cats.map(c =>
+        `<span class="cat-chip ${this.state._editCategory === c.name ? 'cat-chip-sel' : ''}" data-cat="${c.name}" style="--cat-color:${c.color || '#0D9488'}">${c.name}</span>`
+      ).join('');
+      document.querySelectorAll('#edit-cat-chips .cat-chip').forEach(el => {
+        el.addEventListener('click', () => {
+          this.state._editCategory = el.dataset.cat;
+          document.querySelectorAll('#edit-cat-chips .cat-chip').forEach(e => e.classList.remove('cat-chip-sel'));
+          el.classList.add('cat-chip-sel');
+        });
+      });
+
+      document.getElementById('edit-record-type').onchange = function () {
+        document.getElementById('edit-record-cat-wrap').style.display = this.value === 'income' ? 'none' : 'block';
+      };
+
+      document.getElementById('modal-edit-record').classList.add('active');
+    }
+
+    closeEditModal() {
+      document.getElementById('modal-edit-record').classList.remove('active');
+    }
+
+    confirmEdit() {
+      const index = this.state._editingIndex;
+      const oldRecord = this.state.records[index];
+      if (!oldRecord) return;
+
+      const newType = document.getElementById('edit-record-type').value;
+      const newAmount = parseFloat(document.getElementById('edit-record-amount').value) || 0;
+      const newNote = document.getElementById('edit-record-note').value.trim();
+      const newCategory = newType === 'expense' ? this.state._editCategory : '';
+
+      if (!newAmount || newAmount <= 0) { this.showToast('请输入有效金额'); return; }
+      if (newType === 'expense' && !newCategory) { this.showToast('请选择分类'); return; }
+
+      const month = oldRecord.month || this.state.month;
+      const updatedRecord = {
+        ...oldRecord,
+        type: newType,
+        amount: Math.round(newAmount * 100) / 100,
+        category: newCategory,
+        note: newNote,
+        month: month
+      };
+
+      // 更新 localStorage
+      const records = Storage.getRecords(month);
+      const ri = records.findIndex(r => (r._id || r.id) === (oldRecord._id || oldRecord.id));
+      if (ri >= 0) {
+        records[ri] = updatedRecord;
+        Storage.saveRecords(month, records);
+      }
+
+      // 预算计数器调整
+      if (oldRecord.type === 'income') {
+        const ik = LS_PREFIX + 'income_budget_' + month;
+        let cur = parseFloat(localStorage.getItem(ik) || '0');
+        cur = Math.max(0, cur - oldRecord.amount);
+        localStorage.setItem(ik, cur.toFixed(2));
+      }
+      if (newType === 'income') {
+        const ik = LS_PREFIX + 'income_budget_' + month;
+        let cur = parseFloat(localStorage.getItem(ik) || '0');
+        localStorage.setItem(ik, (cur + newAmount).toFixed(2));
+      }
+
+      document.getElementById('modal-edit-record').classList.remove('active');
+      this.showToast('已更新 ✓');
+      this.loadState();
+      this.renderList();
     }
 
     listPrevMonth() {

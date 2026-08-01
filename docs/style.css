@@ -270,8 +270,27 @@ input, textarea, button { font-family: inherit; font-size: 16px; } /* 16px 防 i
 .list-item-date { font-size: 11px; color: var(--color-text-light); margin-top: 2px; }
 .list-item-right { text-align: right; display: flex; align-items: center; gap: 10px; }
 .list-item-amount { font-size: 16px; font-weight: 700; }
+.list-item-edit { cursor: pointer; font-size: 15px; opacity: 0.5; padding: 4px; }
+.list-item-edit:active { opacity: 1; }
 .list-item-del { cursor: pointer; font-size: 16px; opacity: 0.5; padding: 4px; }
 .list-item-del:active { opacity: 1; }
+
+/* 编辑弹窗 */
+#modal-edit-record select.form-input {
+  -webkit-appearance: none; appearance: none;
+  background: var(--color-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M6 8L1 3h10z' fill='%2394A3B8'/%3E%3C/svg%3E") no-repeat right 12px center;
+  padding-right: 32px;
+}
+.cat-chip {
+  display: inline-block; padding: 6px 16px; border-radius: 16px;
+  font-size: 13px; margin: 3px; cursor: pointer;
+  background: var(--color-bg); color: var(--color-text-secondary);
+  -webkit-user-select: auto; user-select: auto;
+  touch-action: manipulation;
+}
+.cat-chip-sel {
+  background: rgba(13,148,136,0.08); color: var(--color-primary); font-weight: 500;
+}
 
 /* ======================== 统计页 ======================== */
 .stat-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
